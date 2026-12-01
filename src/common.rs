@@ -2461,6 +2461,10 @@ pub fn create_symmetric_key_msg(their_pk_b: [u8; 32]) -> (Bytes, Bytes, secretbo
 
 #[inline]
 pub fn using_public_server() -> bool {
+    // AF-Remote : les serveurs par défaut sont ceux d'AF Informatique, pas les serveurs publics de RustDesk
+    if is_custom_client() {
+        return false;
+    }
     crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server")).is_empty()
 }
 
