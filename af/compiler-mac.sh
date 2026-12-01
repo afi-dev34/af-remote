@@ -27,7 +27,7 @@ cp ./flutter/macos/Runner/bridge_generated.h ./flutter/ios/Runner/bridge_generat
 python3 ./build.py --flutter --hwcodec --unix-file-copy-paste
 
 # Signature cohérente de tous les modules (sinon macOS refuse de les charger)
-APP=flutter/build/macos/Build/Products/Release/RustDesk.app
+APP=flutter/build/macos/Build/Products/Release/AF-Remote.app
 for f in "$APP"/Contents/Frameworks/*.framework "$APP"/Contents/Frameworks/*.dylib "$APP"/Contents/MacOS/service; do
   codesign --force --timestamp=none -s "$IDENTITE" --options runtime "$f"
 done

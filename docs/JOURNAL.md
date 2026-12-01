@@ -13,7 +13,10 @@ l'exige la licence.
 - **Branches** : `upstream` = RustDesk d'origine ; on travaille sur `dev`, `main` est publiée sur demande.
 - **Validé en vrai (2026-12-01)** : prise en main du PC de dev depuis le Mac par les serveurs d'AF Informatique,
   y compris l'écran de connexion Windows après déconnexion et après redémarrage.
-- **Compilation Mac** : `af/compiler-mac.sh` (macOS 15.6 minimum, Apple Silicon).
+- **Compilation Mac** : `af/compiler-mac.sh` (macOS 15.6 minimum, Apple Silicon) → `AF-Remote.app`.
+- **Marque et serveurs (étape 1)** : nom AF-Remote, identifiant `com.afinformatique.af-remote`, icône, logo, lien
+  `af-remote://`, serveur `remote.af-informatique.com` et sa clé écrits dans l'application (module `hbb_common` :
+  copie `afi-dev34/hbb_common`, branche `af-remote`), centrale `https://remote.af-informatique.com` par défaut.
 - **Bloquant** : aucun.
 - **Prochaines étapes** : maquettes (tableau de bord, connexion, dossiers) ; centrale `af-remote-central` (API
   attendue par le client) ; marque AF-Remote et serveur écrits dans l'application ; essai PC → Mac ; compilation
@@ -21,6 +24,18 @@ l'exige la licence.
   signature et notarisation.
 
 ---
+
+## 2026-12-01 — Étape 1 : un vrai AF-Remote
+**Auteur :** Alexandre
+**Fait :** `hbb_common` passe sur la copie `afi-dev34/hbb_common` (branche `af-remote`) : `APP_NAME` = AF-Remote,
+serveur de mise en relation `remote.af-informatique.com` et sa clé publique, adresse de la centrale. Client : centrale
+d'AF Informatique en API par défaut (au lieu du port 21114), nom du produit et identifiant Mac
+`com.afinformatique.af-remote`, schéma `af-remote://`, icône Mac tirée du logo officiel, logo horizontal clair / sombre
+et icône dans `flutter/assets`, fabrication Mac et image disque au nom d'AF-Remote.
+**Décisions :** nom différent de « RustDesk » = mode « client personnalisé » prévu par RustDesk (pas de vérification de
+mise à jour chez RustDesk, interface adaptée) ; noms internes (binaire `rustdesk`, préfixe `com.carriez` des services
+Mac) laissés tels quels pour garder les mises à jour de RustDesk faciles à reprendre.
+**À suivre :** essai sur le Mac, compilation Windows, habillage vert, bulle.
 
 ## 2026-12-01 — Première compilation Mac et essai réel
 **Auteur :** Alexandre

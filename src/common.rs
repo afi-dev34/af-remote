@@ -1294,6 +1294,10 @@ fn get_api_server_(api: String, custom: String) -> String {
     if !api.is_empty() {
         return api.to_owned();
     }
+    // AF-Remote : sans réglage, la centrale d'AF Informatique (HTTPS), pas le port 21114 du serveur de mise en relation
+    if custom.is_empty() || config::RENDEZVOUS_SERVERS.contains(&custom.as_str()) {
+        return config::AF_REMOTE_API_SERVER.to_owned();
+    }
     let s0 = get_custom_rendezvous_server(custom);
     if !s0.is_empty() {
         let s = crate::increase_port(&s0, -2);
