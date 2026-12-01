@@ -1,0 +1,976 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/desktop/pages/connection_page.dart';
+import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
+import 'package:flutter_hbb/models/ab_model.dart';
+import 'package:flutter_hbb/models/peer_model.dart';
+import 'package:flutter_hbb/models/peer_tab_model.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:get/get.dart';
+
+import 'af_journal.dart';
+import 'af_style.dart';
+
+/// Écran principal AF-Remote : barre d'icônes + tableau de bord (maquette « graphite et vert signal »).
+/// Dessiné de zéro ; seules les données (postes, carnet, compte, connexion) viennent du moteur RustDesk.
+class AfAccueil extends StatefulWidget {
+  /// Bandeaux d'aide du moteur (autorisations macOS, installation du service…), affichés s'il y en a.
+  final Widget bandeau;
+  final SourceJournal journal;
+  const AfAccueil({Key? key, required this.bandeau, required this.journal}) : super(key: key);
+
+  @override
+  State<AfAccueil> createState() => _AfAccueilState();
+}
+
+class _AfAccueilState extends State<AfAccueil> {
+  /// 0 : tableau de bord ; 1 : postes et dossiers (listes complètes).
+  int _vue = 0;
+
+  void _ouvrirPostes({String? dossier}) {
+    gFFI.peerTabModel.setCurrentTab(PeerTabIndex.ab.index);
+    if (dossier != null) {
+      gFFI.abModel.selectedTags.value = [dossier];
+    }
+    setState(() => _vue = 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AfRail(
+          vue: _vue,
+          surVue: (v) => setState(() => _vue = v),
+        ),
+        Container(width: 1, color: AfCouleurs.filet),
+        Expanded(
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AfCouleurs.fond,
+              gradient: RadialGradient(
+                center: Alignment(-1.0, -1.2),
+                radius: 1.4,
+                colors: [Color(0x1422D3A6), Color(0x0022D3A6)],
+              ),
+            ),
+            child: Column(
+              children: [
+                widget.bandeau,
+                Expanded(
+                  child: _vue == 0
+                      ? _AfTableau(journal: widget.journal, ouvrirPostes: _ouvrirPostes)
+                      : const ConnectionPage(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Barre d'icônes
+// ---------------------------------------------------------------------------------------------------------------
+
+class _AfRail extends StatelessWidget {
+  final int vue;
+  final ValueChanged<int> surVue;
+  const _AfRail({required this.vue, required this.surVue});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 68,
+      color: AfCouleurs.rail,
+      child: Column(
+        children: [
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset('assets/icon.png', width: 40, height: 40, fit: BoxFit.cover),
+          ),
+          const SizedBox(height: 22),
+          _BoutonRail(
+              icone: Icons.space_dashboard_outlined,
+              libelle: 'Tableau de bord',
+              actif: vue == 0,
+              action: () => surVue(0)),
+          _BoutonRail(
+              icone: Icons.desktop_windows_outlined,
+              libelle: 'Postes et dossiers',
+              actif: vue == 1,
+              action: () => surVue(1)),
+          _BoutonRail(
+              icone: Icons.tune_rounded,
+              libelle: 'Réglages',
+              actif: false,
+              action: () => DesktopSettingPage.switch2page(SettingsTabKey.general)),
+          const Spacer(),
+          Obx(() {
+            final nom = gFFI.userModel.displayNameOrUserName;
+            final connecte = nom.trim().isNotEmpty;
+            return Tooltip(
+              message: connecte ? nom : 'Se connecter',
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => DesktopSettingPage.switch2page(SettingsTabKey.account),
+                child: _Avatar(nom: nom, taille: 40, anneau: connecte),
+              ),
+            );
+          }),
+          const SizedBox(height: 18),
+        ],
+      ),
+    );
+  }
+}
+
+class _BoutonRail extends StatefulWidget {
+  final IconData icone;
+  final String libelle;
+  final bool actif;
+  final VoidCallback action;
+  const _BoutonRail({required this.icone, required this.libelle, required this.actif, required this.action});
+
+  @override
+  State<_BoutonRail> createState() => _BoutonRailState();
+}
+
+class _BoutonRailState extends State<_BoutonRail> {
+  bool _survol = false;
+  @override
+  Widget build(BuildContext context) {
+    final fond = widget.actif
+        ? AfCouleurs.signalFond
+        : (_survol ? AfCouleurs.filet : Colors.transparent);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Tooltip(
+        message: widget.libelle,
+        waitDuration: const Duration(milliseconds: 400),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _survol = true),
+          onExit: (_) => setState(() => _survol = false),
+          child: GestureDetector(
+            onTap: widget.action,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: fond, borderRadius: BorderRadius.circular(12)),
+              child: Icon(widget.icone,
+                  size: 21, color: widget.actif ? AfCouleurs.signal : AfCouleurs.discret),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  final String nom;
+  final double taille;
+  final bool anneau;
+  const _Avatar({required this.nom, required this.taille, this.anneau = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final initiales = afInitiales(nom);
+    return Container(
+      width: taille,
+      height: taille,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF334155), Color(0xFF64748B)],
+        ),
+        boxShadow: anneau
+            ? const [
+                BoxShadow(color: AfCouleurs.rail, spreadRadius: 2),
+                BoxShadow(color: AfCouleurs.signal, spreadRadius: 4),
+              ]
+            : null,
+      ),
+      alignment: Alignment.center,
+      child: initiales.isEmpty
+          ? Icon(Icons.person_rounded, size: taille * 0.5, color: Colors.white70)
+          : Text(initiales,
+              style: afTexte(taille * 0.33, poids: FontWeight.w600, couleur: Colors.white, titre: true)),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tableau de bord
+// ---------------------------------------------------------------------------------------------------------------
+
+class _AfTableau extends StatefulWidget {
+  final SourceJournal journal;
+  final void Function({String? dossier}) ouvrirPostes;
+  const _AfTableau({required this.journal, required this.ouvrirPostes});
+
+  @override
+  State<_AfTableau> createState() => _AfTableauState();
+}
+
+class _AfTableauState extends State<_AfTableau> {
+  final _code = TextEditingController();
+  final _focus = FocusNode();
+  Timer? _minuteur;
+
+  @override
+  void initState() {
+    super.initState();
+    bind.mainLoadRecentPeers();
+    if (gFFI.userModel.isLogin) {
+      gFFI.abModel.pullAb(force: ForcePullAb.listAndCurrent, quiet: true);
+    }
+    // État en ligne des postes affichés, rafraîchi régulièrement
+    _minuteur = Timer.periodic(const Duration(seconds: 20), (_) => _demanderEnLigne());
+    Future.delayed(const Duration(seconds: 1), _demanderEnLigne);
+    _code.addListener(() => setState(() {}));
+  }
+
+  void _demanderEnLigne() {
+    final ids = <String>{
+      ...gFFI.recentPeersModel.peers.take(12).map((p) => p.id),
+      ...gFFI.abModel.currentAbPeers.map((p) => p.id),
+    };
+    if (ids.isNotEmpty) bind.queryOnlines(ids: ids.toList());
+  }
+
+  @override
+  void dispose() {
+    _minuteur?.cancel();
+    _code.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _prendreLaMain([String? id]) {
+    final code = (id ?? _code.text).replaceAll(' ', '').trim();
+    if (code.isEmpty) {
+      _focus.requestFocus();
+      return;
+    }
+    connect(context, code);
+  }
+
+  /// Poste déjà connu (récents ou carnet) correspondant au code saisi.
+  Peer? _posteConnu(String saisie) {
+    final code = saisie.replaceAll(' ', '');
+    if (code.length < 6) return null;
+    return gFFI.abModel.currentAbPeers.firstWhereOrNull((p) => p.id == code) ??
+        gFFI.recentPeersModel.peers.firstWhereOrNull((p) => p.id == code);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final large = c.maxWidth > 980;
+      final colonneGauche = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Recents(prendreLaMain: _prendreLaMain),
+          const SizedBox(height: 26),
+          _Dossiers(ouvrir: widget.ouvrirPostes),
+        ],
+      );
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(34, 26, 34, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _entete(),
+            const SizedBox(height: 22),
+            _barreConnexion(),
+            const SizedBox(height: 26),
+            Expanded(
+              child: large
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: SingleChildScrollView(child: colonneGauche)),
+                        const SizedBox(width: 20),
+                        SizedBox(width: 330, child: _PanneauJournal(source: widget.journal)),
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          colonneGauche,
+                          const SizedBox(height: 20),
+                          SizedBox(height: 420, child: _PanneauJournal(source: widget.journal)),
+                        ],
+                      ),
+                    ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: OnlineStatusWidget(),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _entete() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Obx(() {
+                final nom = gFFI.userModel.displayNameOrUserName;
+                final date = afDateDuJour(DateTime.now());
+                return Text(nom.isEmpty ? date : '$date · $nom, technicien',
+                    style: afTexte(13, couleur: AfCouleurs.discret));
+              }),
+              const SizedBox(height: 6),
+              Text('À qui donne-t-on un coup de main ?',
+                  style: afTexte(30, poids: FontWeight.w700, titre: true, interligne: 1.1, espacement: -0.6)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 18),
+        const _CeMac(),
+      ],
+    );
+  }
+
+  Widget _barreConnexion() {
+    final connu = _posteConnu(_code.text);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: AfCouleurs.carte,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _focus.hasFocus ? AfCouleurs.signal.withOpacity(0.55) : AfCouleurs.bordFort),
+        boxShadow: const [BoxShadow(color: Color(0x1422D3A6), spreadRadius: 4)],
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.desktop_windows_outlined, color: AfCouleurs.signal, size: 22),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Focus(
+              onFocusChange: (_) => setState(() {}),
+              child: TextField(
+                controller: _code,
+                focusNode: _focus,
+                autofocus: true,
+                cursorColor: AfCouleurs.signal,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z _-]'))],
+                onSubmitted: (_) => _prendreLaMain(),
+                style: afTexte(26, poids: FontWeight.w600, titre: true, espacement: 2),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  hintText: 'Code du poste',
+                  hintStyle: afTexte(26, poids: FontWeight.w500, titre: true, couleur: const Color(0xFF4A5366)),
+                ),
+              ),
+            ),
+          ),
+          if (connu != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Row(children: [
+                _Point(enLigne: connu.online),
+                const SizedBox(width: 8),
+                Text(_nomPoste(connu), style: afTexte(12, couleur: AfCouleurs.discret)),
+              ]),
+            ),
+          _BoutonSignal(libelle: 'Prendre la main', action: _prendreLaMain),
+        ],
+      ),
+    );
+  }
+}
+
+String _nomPoste(Peer p) {
+  if (p.alias.trim().isNotEmpty) return p.alias.trim();
+  if (p.hostname.trim().isNotEmpty) return p.hostname.trim();
+  return afCode(p.id);
+}
+
+class _Point extends StatelessWidget {
+  final bool enLigne;
+  const _Point({required this.enLigne});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: enLigne ? AfCouleurs.signal : AfCouleurs.horsLigne,
+        boxShadow: enLigne ? const [BoxShadow(color: Color(0x9922D3A6), blurRadius: 10)] : null,
+      ),
+    );
+  }
+}
+
+class _BoutonSignal extends StatefulWidget {
+  final String libelle;
+  final VoidCallback action;
+  const _BoutonSignal({required this.libelle, required this.action});
+  @override
+  State<_BoutonSignal> createState() => _BoutonSignalState();
+}
+
+class _BoutonSignalState extends State<_BoutonSignal> {
+  bool _survol = false;
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _survol = true),
+      onExit: (_) => setState(() => _survol = false),
+      child: GestureDetector(
+        onTap: widget.action,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: BoxDecoration(
+            color: _survol ? AfCouleurs.signalClair : AfCouleurs.signal,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(widget.libelle, style: afTexte(15, poids: FontWeight.w700, couleur: AfCouleurs.surSignal)),
+            const SizedBox(width: 8),
+            const Icon(Icons.arrow_forward_rounded, size: 18, color: AfCouleurs.surSignal),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Encart « Ce Mac » : code et mot de passe de cet ordinateur (pour être dépanné soi-même).
+class _CeMac extends StatelessWidget {
+  const _CeMac();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: gFFI.serverModel,
+      builder: (context, _) {
+        final id = gFFI.serverModel.serverId.text;
+        final mdp = gFFI.serverModel.serverPasswd.text;
+        return Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          decoration: afCarte(rayon: 12),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const _Point(enLigne: true),
+            const SizedBox(width: 10),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Ce Mac', style: afTexte(12, couleur: AfCouleurs.discret)),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: id.replaceAll(' ', '')));
+                  showToast(translate('Copied'));
+                },
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: Text(afCode(id), style: afTexte(15, poids: FontWeight.w600, titre: true, espacement: 0.6)),
+                ),
+              ),
+            ]),
+            if (mdp.isNotEmpty && mdp != '-') ...[
+              Container(width: 1, height: 30, color: AfCouleurs.bord, margin: const EdgeInsets.symmetric(horizontal: 14)),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Mot de passe', style: afTexte(12, couleur: AfCouleurs.discret)),
+                GestureDetector(
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: mdp));
+                    showToast(translate('Copied'));
+                  },
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: Text(mdp, style: afTexte(15, poids: FontWeight.w600, titre: true)),
+                  ),
+                ),
+              ]),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Nouveau mot de passe',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.refresh_rounded, size: 18, color: AfCouleurs.discret),
+                onPressed: () => bind.mainUpdateTemporaryPassword(),
+              ),
+            ],
+          ]),
+        );
+      },
+    );
+  }
+}
+
+// --- Titre de section ---------------------------------------------------------------------------------------------
+
+Widget _titreSection(String titre, {String? detail, Widget? action}) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Text(titre, style: afTexte(17, poids: FontWeight.w600, titre: true)),
+      if (detail != null) ...[
+        const SizedBox(width: 12),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Text(detail, style: afTexte(12, couleur: AfCouleurs.discret)),
+        ),
+      ],
+      const Spacer(),
+      if (action != null) action,
+    ]),
+  );
+}
+
+Widget _lien(String texte, VoidCallback action) => MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: action,
+        child: Text(texte, style: afTexte(12, poids: FontWeight.w600, couleur: AfCouleurs.signal)),
+      ),
+    );
+
+/// Grille à colonnes fixes (cartes de même largeur).
+Widget _grille({required int colonnes, required double ecart, required List<Widget> enfants}) {
+  return LayoutBuilder(builder: (context, c) {
+    final n = c.maxWidth < 520 ? (colonnes > 2 ? 2 : colonnes) : colonnes;
+    final largeur = (c.maxWidth - ecart * (n - 1)) / n;
+    return Wrap(
+      spacing: ecart,
+      runSpacing: ecart,
+      children: enfants.map((e) => SizedBox(width: largeur, child: e)).toList(),
+    );
+  });
+}
+
+// --- Récents ------------------------------------------------------------------------------------------------------
+
+class _Recents extends StatelessWidget {
+  final void Function([String? id]) prendreLaMain;
+  const _Recents({required this.prendreLaMain});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: gFFI.recentPeersModel,
+      builder: (context, _) {
+        final postes = gFFI.recentPeersModel.peers.take(6).toList();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _titreSection('Récents', detail: postes.isEmpty ? null : 'vos dernières prises en main'),
+          if (postes.isEmpty)
+            _Vide(
+              icone: Icons.history_rounded,
+              titre: 'Aucune prise en main pour l’instant',
+              texte: 'Saisissez le code d’un poste ci-dessus : il apparaîtra ici la prochaine fois.',
+            )
+          else
+            _grille(
+              colonnes: 3,
+              ecart: 12,
+              enfants: postes.map((p) => _CartePoste(poste: p, action: () => prendreLaMain(p.id))).toList(),
+            ),
+        ]);
+      },
+    );
+  }
+}
+
+class _CartePoste extends StatefulWidget {
+  final Peer poste;
+  final VoidCallback action;
+  const _CartePoste({required this.poste, required this.action});
+  @override
+  State<_CartePoste> createState() => _CartePosteState();
+}
+
+class _CartePosteState extends State<_CartePoste> {
+  bool _survol = false;
+
+  static List<Color> _teinte(String systeme) {
+    final s = systeme.toLowerCase();
+    if (s.contains('windows')) return const [Color(0xFF0F3D3E), Color(0xFF1F7A6E)];
+    if (s.contains('mac')) return const [Color(0xFF3A2A1A), Color(0xFF8A5A2B)];
+    if (s.contains('linux')) return const [Color(0xFF2A1E3D), Color(0xFF5B3F8A)];
+    return const [Color(0xFF1E293B), Color(0xFF3B4C6B)];
+  }
+
+  static IconData _icone(String systeme) {
+    final s = systeme.toLowerCase();
+    if (s.contains('mac')) return Icons.laptop_mac_rounded;
+    if (s.contains('linux')) return Icons.terminal_rounded;
+    if (s.contains('android')) return Icons.phone_android_rounded;
+    return Icons.desktop_windows_rounded;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.poste;
+    final systeme = p.platform.isEmpty ? 'Poste' : p.platform;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _survol = true),
+      onExit: (_) => setState(() => _survol = false),
+      child: GestureDetector(
+        onTap: widget.action,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          clipBehavior: Clip.antiAlias,
+          decoration: afCarte(
+            rayon: 14,
+            fond: _survol ? AfCouleurs.carteSurvol : AfCouleurs.carte,
+            bord: _survol ? AfCouleurs.signal.withOpacity(0.5) : AfCouleurs.bord,
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              height: 108,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _teinte(systeme),
+                ),
+              ),
+              child: Stack(children: [
+                Center(child: Icon(_icone(systeme), size: 42, color: Colors.white.withOpacity(0.32))),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: AnimatedOpacity(
+                    opacity: _survol ? 1 : 0,
+                    duration: const Duration(milliseconds: 160),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                          color: AfCouleurs.signal, borderRadius: BorderRadius.circular(8)),
+                      child: Text('Prendre la main',
+                          style: afTexte(11, poids: FontWeight.w700, couleur: AfCouleurs.surSignal)),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+              child: Row(children: [
+                _Point(enLigne: p.online),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_nomPoste(p),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: afTexte(13, poids: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text('${afCode(p.id)} · ${p.online ? 'en ligne' : 'hors ligne'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: afTexte(12, couleur: AfCouleurs.discret)),
+                  ]),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// --- Dossiers -----------------------------------------------------------------------------------------------------
+
+class _Dossiers extends StatelessWidget {
+  final void Function({String? dossier}) ouvrir;
+  const _Dossiers({required this.ouvrir});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      if (!gFFI.userModel.isLogin) return const SizedBox.shrink();
+      final postes = gFFI.abModel.currentAbPeers.toList();
+      final dossiers = gFFI.abModel.currentAbTags.toList();
+      final tuiles = <Widget>[
+        for (final d in dossiers)
+          _TuileDossier(
+            nom: d,
+            detail: () {
+              final dedans = postes.where((p) => p.tags.contains(d)).toList();
+              final enLigne = dedans.where((p) => p.online).length;
+              if (dedans.isEmpty) return 'aucun poste';
+              return '${dedans.length} poste${dedans.length > 1 ? 's' : ''} · $enLigne en ligne';
+            }(),
+            couleur: gFFI.abModel.getCurrentAbTagColor(d),
+            action: () => ouvrir(dossier: d),
+          ),
+        _TuileDossier(
+          nom: dossiers.isEmpty ? 'Créer un dossier' : 'Nouveau dossier',
+          detail: 'ranger des postes',
+          couleur: AfCouleurs.discret,
+          ajout: true,
+          action: () => ouvrir(),
+        ),
+      ];
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _titreSection('Dossiers',
+            detail: postes.isEmpty ? null : '${postes.length} poste${postes.length > 1 ? 's' : ''} dans votre carnet',
+            action: _lien('Tous les postes', () => ouvrir())),
+        _grille(colonnes: 4, ecart: 12, enfants: tuiles),
+      ]);
+    });
+  }
+}
+
+class _TuileDossier extends StatefulWidget {
+  final String nom;
+  final String detail;
+  final Color couleur;
+  final bool ajout;
+  final VoidCallback action;
+  const _TuileDossier(
+      {required this.nom, required this.detail, required this.couleur, required this.action, this.ajout = false});
+  @override
+  State<_TuileDossier> createState() => _TuileDossierState();
+}
+
+class _TuileDossierState extends State<_TuileDossier> {
+  bool _survol = false;
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _survol = true),
+      onExit: (_) => setState(() => _survol = false),
+      child: GestureDetector(
+        onTap: widget.action,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(14),
+          decoration: afCarte(
+            rayon: 14,
+            fond: _survol ? AfCouleurs.carteSurvol : AfCouleurs.carte,
+            bord: _survol ? widget.couleur.withOpacity(0.5) : AfCouleurs.bord,
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: widget.couleur.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(widget.ajout ? Icons.create_new_folder_outlined : Icons.folder_outlined,
+                  size: 18, color: widget.couleur),
+            ),
+            const SizedBox(height: 10),
+            Text(widget.nom, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(13, poids: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(widget.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(12, couleur: AfCouleurs.discret)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// --- Temps d'intervention et journal ------------------------------------------------------------------------------
+
+class _PanneauJournal extends StatefulWidget {
+  final SourceJournal source;
+  const _PanneauJournal({required this.source});
+  @override
+  State<_PanneauJournal> createState() => _PanneauJournalState();
+}
+
+class _PanneauJournalState extends State<_PanneauJournal> {
+  JournalDuJour? _journal;
+  bool _erreur = false;
+  Timer? _minuteur;
+  Worker? _surCompte;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+    _minuteur = Timer.periodic(const Duration(seconds: 60), (_) => _charger());
+    _surCompte = ever(gFFI.userModel.userName, (_) => _charger());
+  }
+
+  Future<void> _charger() async {
+    if (!gFFI.userModel.isLogin) {
+      if (mounted) setState(() => _journal = null);
+      return;
+    }
+    try {
+      final j = await widget.source.duJour();
+      if (mounted) setState(() {
+        _journal = j;
+        _erreur = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _erreur = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _minuteur?.cancel();
+    _surCompte?.dispose();
+    super.dispose();
+  }
+
+  static String _mode(String? m) {
+    switch (m) {
+      case 'accepte':
+        return 'accepté';
+      case 'mot_de_passe_temporaire':
+        return 'mot de passe';
+      case 'sans_surveillance':
+        return 'sans surveillance';
+      case 'echange':
+        return 'échange';
+      default:
+        return 'prise en main';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final connecte = gFFI.userModel.isLogin;
+    final j = _journal;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: afCarte(),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('Temps d’intervention', style: afTexte(17, poids: FontWeight.w600, titre: true)),
+          const Spacer(),
+          Text('aujourd’hui', style: afTexte(12, couleur: AfCouleurs.discret)),
+        ]),
+        const SizedBox(height: 14),
+        Text(
+          !connecte ? '—' : (j == null ? '…' : (j.totalSecondes == 0 ? '0 min' : afDuree(j.totalSecondes))),
+          style: afTexte(44, poids: FontWeight.w700, titre: true, couleur: AfCouleurs.signal, interligne: 1),
+        ),
+        const SizedBox(height: 14),
+        Container(height: 1, color: AfCouleurs.bord),
+        const SizedBox(height: 14),
+        Expanded(child: Align(alignment: Alignment.topCenter, child: _contenu(connecte, j))),
+      ]),
+    );
+  }
+
+  Widget _contenu(bool connecte, JournalDuJour? j) {
+    if (!connecte) {
+      return _Vide(
+        icone: Icons.lock_outline_rounded,
+        titre: 'Connectez-vous',
+        texte: 'Votre temps d’intervention et votre journal s’affichent ici.',
+        action: _lien('Se connecter', () => DesktopSettingPage.switch2page(SettingsTabKey.account)),
+      );
+    }
+    if (_erreur && j == null) {
+      return const _Vide(
+        icone: Icons.cloud_off_rounded,
+        titre: 'Journal indisponible',
+        texte: 'La centrale ne répond pas pour le moment. Nouvel essai dans une minute.',
+      );
+    }
+    if (j == null) return const SizedBox.shrink();
+    if (j.interventions.isEmpty) {
+      return const _Vide(
+        icone: Icons.schedule_rounded,
+        titre: 'Rien pour l’instant',
+        texte: 'Chaque prise en main du jour s’ajoute ici, avec sa durée réelle.',
+      );
+    }
+    return ListView.separated(
+      itemCount: j.interventions.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, i) {
+        final it = j.interventions[i];
+        final detail = [_mode(it.mode), if ((it.note ?? '').trim().isNotEmpty) it.note!.trim()].join(' · ');
+        return Row(children: [
+          _Avatar(nom: it.technicien ?? '', taille: 32),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(it.posteNom ?? afCode(it.posteId),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(13, poids: FontWeight.w600)),
+              Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(12, couleur: AfCouleurs.discret)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            it.enCours ? 'en cours' : (it.dureeSecondes == null ? '—' : afDuree(it.dureeSecondes!)),
+            style: afTexte(13,
+                poids: FontWeight.w600, titre: true, couleur: it.enCours ? AfCouleurs.signal : AfCouleurs.texte),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+// --- État vide ----------------------------------------------------------------------------------------------------
+
+class _Vide extends StatelessWidget {
+  final IconData icone;
+  final String titre;
+  final String texte;
+  final Widget? action;
+  const _Vide({required this.icone, required this.titre, required this.texte, this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AfCouleurs.bord),
+        color: AfCouleurs.carte.withOpacity(0.5),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: AfCouleurs.signalFond, borderRadius: BorderRadius.circular(10)),
+          child: Icon(icone, size: 19, color: AfCouleurs.signal),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titre, style: afTexte(13, poids: FontWeight.w600)),
+            const SizedBox(height: 3),
+            Text(texte, style: afTexte(12, couleur: AfCouleurs.discret, interligne: 1.4)),
+            if (action != null) ...[const SizedBox(height: 10), action!],
+          ]),
+        ),
+      ]),
+    );
+  }
+}

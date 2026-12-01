@@ -311,7 +311,8 @@ class _ConnectionPageState extends State<ConnectionPage>
         Expanded(
             child: Column(
           children: [
-            _buildAfRemoteHeader(context).marginOnly(top: 26, right: 24),
+            if (widget.encartPoste != null)
+              _buildAfRemoteHeader(context).marginOnly(top: 26, right: 24),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

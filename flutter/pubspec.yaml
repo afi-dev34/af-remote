@@ -177,6 +177,13 @@ flutter:
     - family: More
       fonts:
         - asset: assets/more.ttf
+    # AF-Remote : polices de la DA (SIL Open Font License)
+    - family: AfInter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: AfGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware.
