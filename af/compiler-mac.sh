@@ -12,8 +12,12 @@ export RUSTUP_TOOLCHAIN=1.81 VCPKG_ROOT="$HOME/vcpkg" MACOSX_DEPLOYMENT_TARGET=1
 export LIBCLANG_PATH="$(brew --prefix llvm)/lib" SODIUM_LIB_DIR="$(brew --prefix libsodium)/lib"
 # Équipe AF Informatique (44FU68GSQ3) : certificat de développement pour les essais
 IDENTITE="${IDENTITE:-Apple Development: ALEXANDRE VILLEMIN-FAIVRE (NS29QV4547)}"
+# Fichiers touchés par les adaptations Flutter 3.44 : copiés AVANT, remis tels quels APRÈS (modifications en cours
+# comprises ; ne jamais les reprendre depuis Git, qui effacerait le travail non enregistré).
 TEMPORAIRES="flutter/lib/common.dart flutter/pubspec.yaml flutter/pubspec.lock flutter/macos/Podfile.lock flutter/macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme"
-trap 'git checkout -- $TEMPORAIRES' EXIT
+SAUVEGARDE="$(mktemp -d)"
+for f in $TEMPORAIRES; do mkdir -p "$SAUVEGARDE/$(dirname "$f")"; cp -p "$f" "$SAUVEGARDE/$f"; done
+trap 'for f in $TEMPORAIRES; do cp -p "$SAUVEGARDE/$f" "$f"; done; rm -rf "$SAUVEGARDE"' EXIT
 
 # Correctif du moteur Flutter (https://github.com/flutter/flutter/issues/133533), comme la CI RustDesk
 sed -i -e 's/^\(\s*\)_setFramesEnabledState(false);/\1\/\/_setFramesEnabledState(false);/' "$FLUTTER/packages/flutter/lib/src/scheduler/binding.dart"
