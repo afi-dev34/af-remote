@@ -11,12 +11,29 @@ l'exige la licence.
   carnet d'adresses, journal des prises en main, privé) ; serveurs de mise en relation et de relais sur le serveur
   AF Informatique.
 - **Branches** : `upstream` = RustDesk d'origine ; on travaille sur `dev`, `main` est publiée sur demande.
+- **Validé en vrai (2026-12-01)** : prise en main du PC de dev depuis le Mac par les serveurs d'AF Informatique,
+  y compris l'écran de connexion Windows après déconnexion et après redémarrage.
+- **Compilation Mac** : `af/compiler-mac.sh` (macOS 15.6 minimum, Apple Silicon).
 - **Bloquant** : aucun.
-- **Prochaines étapes** : outils de compilation sur le Mac, première compilation branchée sur les serveurs
-  d'AF Informatique, essais Mac ↔ PC et écran de connexion ; puis marque AF-Remote, comptes techniciens, tableau de
-  bord, mises à jour par License Vault, signature et notarisation.
+- **Prochaines étapes** : maquettes (tableau de bord, connexion, dossiers) ; centrale `af-remote-central` (API
+  attendue par le client) ; marque AF-Remote et serveur écrits dans l'application ; essai PC → Mac ; compilation
+  Windows ; mode « clé obligatoire » et mise à jour du serveur RustDesk (1.1.16) ; mises à jour par License Vault,
+  signature et notarisation.
 
 ---
+
+## 2026-12-01 — Première compilation Mac et essai réel
+**Auteur :** Alexandre
+**Fait :** outils installés sur le Mac (Flutter 3.44.9 à part, Rust 1.81, générateur du pont 1.80.1, vcpkg et ses
+bibliothèques, Homebrew llvm / gnu-sed / libsodium / create-dmg). Compilation de RustDesk 1.5.3 sans modification
+pour Mac Apple Silicon. Sur le PC de dev : installeur officiel RustDesk 1.5.3 (empreinte SHA-256 vérifiée, service
+installé), branché sur `remote.af-informatique.com` avec la clé du serveur. Essai d'Alexandre : prise en main,
+puis écran de connexion après fermeture de session et après redémarrage du PC : tout fonctionne.
+**Décisions :** minimum **macOS 15.6** (règle pour toutes les applications Mac d'Alexandre) ; libsodium de Homebrew
+(la compilation de `libsodium-sys` en parallèle échouait) ; adaptations Flutter 3.44 de RustDesk appliquées
+seulement le temps de la compilation (`af/compiler-mac.sh`) ; signature cohérente de tous les modules (sinon macOS
+refuse de lancer l'application).
+**À suivre :** maquettes, centrale, marque AF-Remote.
 
 ## 2026-12-01 — Dépôt AF-Remote créé sur la base de RustDesk 1.5.3
 **Auteur :** Alexandre
