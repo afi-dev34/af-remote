@@ -189,7 +189,9 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
 /// Connection page for connecting to a remote peer.
 class ConnectionPage extends StatefulWidget {
-  const ConnectionPage({Key? key}) : super(key: key);
+  /// AF-Remote : encart « Ce Mac » (code et mot de passe) affiché à droite de l'en-tête.
+  final Widget? encartPoste;
+  const ConnectionPage({Key? key, this.encartPoste}) : super(key: key);
 
   @override
   State<ConnectionPage> createState() => _ConnectionPageState();
@@ -561,6 +563,8 @@ class _ConnectionPageState extends State<ConnectionPage>
                       onConnect();
                     },
                     style: ElevatedButton.styleFrom(
+                        backgroundColor: MyTheme.accent,
+                        foregroundColor: const Color(0xFF0D0F14),
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         textStyle: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700),
@@ -676,7 +680,7 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// AF-Remote : en-tête de l'accueil (maquette « graphite et signal »).
   Widget _buildAfRemoteHeader(BuildContext context) {
     final discret = Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7);
-    return Align(
+    final titre = Align(
       alignment: Alignment.centerLeft,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -696,6 +700,12 @@ class _ConnectionPageState extends State<ConnectionPage>
           ),
         ],
       ),
+    );
+    final encart = widget.encartPoste;
+    if (encart == null) return titre;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [Expanded(child: titre), const SizedBox(width: 16), encart],
     );
   }
 }

@@ -13,6 +13,7 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
+import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -59,6 +60,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    // AF-Remote : barre d'icônes à gauche ; le poste « Ce Mac » passe dans un encart de l'en-tête
+    if (!isIncomingOnly && !bind.isOutgoingOnly()) {
+      return _buildBlock(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildAfRail(context),
+          const VerticalDivider(width: 1),
+          Expanded(child: _buildAfAccueil(context)),
+        ],
+      ));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,6 +81,110 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  /// AF-Remote : barre de navigation en icônes (maquette « graphite et signal »).
+  Widget _buildAfRail(BuildContext context) {
+    final sombre = Theme.of(context).brightness == Brightness.dark;
+    final discret = Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.6);
+    Widget bouton(IconData icone, String infobulle, VoidCallback action, {bool actif = false}) {
+      return Tooltip(
+        message: infobulle,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: action,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: actif ? MyTheme.accent.withOpacity(0.14) : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icone, size: 21, color: actif ? MyTheme.accent : discret),
+          ),
+        ),
+      ).marginOnly(bottom: 6);
+    }
+    return Container(
+      width: 68,
+      color: sombre ? const Color(0xFF0A0C10) : Theme.of(context).colorScheme.background,
+      child: Column(
+        children: [
+          const SizedBox(height: 14),
+          loadIcon(40).marginOnly(bottom: 18),
+          bouton(Icons.space_dashboard_rounded, 'Accueil',
+              () => gFFI.peerTabModel.setCurrentTab(PeerTabIndex.recent.index), actif: true),
+          bouton(Icons.folder_copy_rounded, 'Postes et dossiers',
+              () => gFFI.peerTabModel.setCurrentTab(PeerTabIndex.ab.index)),
+          bouton(Icons.tune_rounded, translate('Settings'),
+              () => DesktopSettingPage.switch2page(SettingsTabKey.general)),
+          const Spacer(),
+          Obx(() {
+            final nom = gFFI.userModel.displayNameOrUserName;
+            final initiales = nom.trim().isEmpty
+                ? ''
+                : nom.trim().split(RegExp(r'[\s.@-]+')).where((m) => m.isNotEmpty).take(2).map((m) => m[0].toUpperCase()).join();
+            return Tooltip(
+              message: nom.isEmpty ? translate('Login') : nom,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => DesktopSettingPage.switch2page(SettingsTabKey.account),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF334155),
+                    border: Border.all(color: nom.isEmpty ? Colors.transparent : MyTheme.accent, width: 2),
+                  ),
+                  alignment: Alignment.center,
+                  child: nom.isEmpty
+                      ? const Icon(Icons.person_rounded, size: 20, color: Colors.white70)
+                      : Text(initiales, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  /// AF-Remote : accueil = cartes d'aide de RustDesk (autorisations, service) puis la page de connexion.
+  Widget _buildAfAccueil(BuildContext context) {
+    final encart = ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Container(
+        width: 250,
+        padding: const EdgeInsets.only(top: 6, bottom: 4, right: 6),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: MyTheme.color(context).border ?? Theme.of(context).dividerColor),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            buildPresetPasswordWarning(),
+            buildIDBoard(context),
+            buildPasswordBoard(context),
+          ],
+        ),
+      ),
+    );
+    return Container(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Column(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+          ),
+          Expanded(child: ConnectionPage(encartPoste: encart)),
+        ],
+      ),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
