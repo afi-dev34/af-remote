@@ -313,8 +313,10 @@ class _ConnectionPageState extends State<ConnectionPage>
           children: [
             _buildAfRemoteHeader(context).marginOnly(top: 26, right: 24),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Flexible(child: _buildRemoteIDTextField(context)),
+                if (widget.encartPoste != null) widget.encartPoste!.marginOnly(right: 24),
               ],
             ).marginOnly(top: 18),
             SizedBox(height: 12),
@@ -701,11 +703,6 @@ class _ConnectionPageState extends State<ConnectionPage>
         ],
       ),
     );
-    final encart = widget.encartPoste;
-    if (encart == null) return titre;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [Expanded(child: titre), const SizedBox(width: 16), encart],
-    );
+    return titre;
   }
 }
