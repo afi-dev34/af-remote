@@ -872,7 +872,7 @@ class _PanneauJournalState extends State<_PanneauJournal> {
         ]),
         const SizedBox(height: 14),
         Text(
-          !connecte ? '—' : (j == null ? '…' : (j.totalSecondes == 0 ? '0 min' : afDuree(j.totalSecondes))),
+          !connecte || (_erreur && j == null) ? '—' : (j == null ? '' : (j.totalSecondes == 0 ? '0 min' : afDuree(j.totalSecondes))),
           style: afTexte(44, poids: FontWeight.w700, titre: true, couleur: AfCouleurs.signal, interligne: 1),
         ),
         const SizedBox(height: 14),
@@ -887,6 +887,7 @@ class _PanneauJournalState extends State<_PanneauJournal> {
     if (!connecte) {
       return _Vide(
         icone: Icons.lock_outline_rounded,
+        cadre: false,
         titre: 'Connectez-vous',
         texte: 'Votre temps d’intervention et votre journal s’affichent ici.',
         action: _lien('Se connecter', () => DesktopSettingPage.switch2page(SettingsTabKey.account)),
@@ -895,6 +896,7 @@ class _PanneauJournalState extends State<_PanneauJournal> {
     if (_erreur && j == null) {
       return const _Vide(
         icone: Icons.cloud_off_rounded,
+        cadre: false,
         titre: 'Journal indisponible',
         texte: 'La centrale ne répond pas pour le moment. Nouvel essai dans une minute.',
       );
@@ -903,6 +905,7 @@ class _PanneauJournalState extends State<_PanneauJournal> {
     if (j.interventions.isEmpty) {
       return const _Vide(
         icone: Icons.schedule_rounded,
+        cadre: false,
         titre: 'Rien pour l’instant',
         texte: 'Chaque prise en main du jour s’ajoute ici, avec sa durée réelle.',
       );
@@ -942,18 +945,21 @@ class _Vide extends StatelessWidget {
   final String titre;
   final String texte;
   final Widget? action;
-  const _Vide({required this.icone, required this.titre, required this.texte, this.action});
+  final bool cadre;
+  const _Vide({required this.icone, required this.titre, required this.texte, this.action, this.cadre = true});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AfCouleurs.bord),
-        color: AfCouleurs.carte.withOpacity(0.5),
-      ),
+      padding: cadre ? const EdgeInsets.symmetric(horizontal: 18, vertical: 20) : EdgeInsets.zero,
+      decoration: cadre
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AfCouleurs.bord),
+              color: AfCouleurs.carte.withOpacity(0.5),
+            )
+          : null,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           width: 36,
