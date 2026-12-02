@@ -20,6 +20,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../utils/multi_window_manager.dart';
+import '../../af/af_style.dart';
 
 const double _kTabBarHeight = kDesktopRemoteTabBarHeight;
 const double _kIconSize = 18;
@@ -525,8 +526,9 @@ class _DesktopTabState extends State<DesktopTab>
         if (stateGlobal.showTabBar.isTrue &&
             !(kUseCompatibleUiMode && isHideSingleItem())) {
           final showBottomDivider = _showTabBarBottomDivider(tabType);
-          return SizedBox(
+          return Container(
             height: _kTabBarHeight,
+            color: AfCouleurs.rail,
             child: Column(
               children: [
                 SizedBox(
@@ -535,9 +537,7 @@ class _DesktopTabState extends State<DesktopTab>
                   child: _buildBar(),
                 ),
                 if (showBottomDivider)
-                  const Divider(
-                    height: 1,
-                  ),
+                  const Divider(height: 1, color: AfCouleurs.filet),
               ],
             ),
           );
@@ -1087,10 +1087,8 @@ class _TabState extends State<_Tab> with RestorationMixin {
         child: Icon(
           isSelected ? widget.selectedIcon : widget.unselectedIcon,
           size: _kIconSize,
-          color: isSelected
-              ? MyTheme.tabbar(context).selectedTabIconColor
-              : MyTheme.tabbar(context).unSelectedTabIconColor,
-        ).paddingOnly(right: 5));
+          color: isSelected ? AfCouleurs.signal : AfCouleurs.discret,
+        ).paddingOnly(right: 7));
     final labelWidget = Obx(() {
       return ConstrainedBox(
           constraints: BoxConstraints(maxWidth: widget.maxLabelWidth ?? 200),
@@ -1102,10 +1100,9 @@ class _TabState extends State<_Tab> with RestorationMixin {
                   ? translate(widget.label.value)
                   : widget.label.value,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                  color: isSelected
-                      ? MyTheme.tabbar(context).selectedTextColor
-                      : MyTheme.tabbar(context).unSelectedTextColor),
+              style: afTexte(13,
+                  poids: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  couleur: isSelected ? AfCouleurs.texte : AfCouleurs.discret),
               overflow: TextOverflow.ellipsis,
             ),
           ));
@@ -1153,62 +1150,45 @@ class _TabState extends State<_Tab> with RestorationMixin {
   @override
   Widget build(BuildContext context) {
     bool isSelected = widget.index == widget.selected;
-    bool showDivider =
-        widget.index != widget.selected - 1 && widget.index != widget.selected;
     RxBool hover = restoreHover.value.obs;
-    return Ink(
-      child: InkWell(
-        onHover: (value) {
-          hover.value = value;
-          restoreHover.value = value;
-        },
-        onTap: () => widget.onTap(),
-        child: Container(
-            decoration: isSelected && widget.selectedBorderColor != null
-                ? BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: widget.selectedBorderColor!,
-                        width: 1,
-                      ),
-                    ),
-                  )
-                : null,
+    // Onglet AF-Remote : pastille arrondie, la sélection en carte graphite bordée.
+    return Obx(() => MouseRegion(
+          onEnter: (_) {
+            hover.value = true;
+            restoreHover.value = true;
+          },
+          onExit: (_) {
+            hover.value = false;
+            restoreHover.value = false;
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onTap(),
             child: Container(
-              color: isSelected
-                  ? widget.selectedTabBackgroundColor
-                  : widget.unSelectedTabBackgroundColor,
-              child: Row(
-                children: [
-                  SizedBox(
-                      // _kTabBarHeight also displays normally
-                      height: _showTabBarBottomDivider(widget.tabType)
-                          ? _kTabBarHeight - 1
-                          : _kTabBarHeight,
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            _buildTabContent(),
-                            Obx((() => _CloseButton(
-                                  visible: hover.value && widget.closable,
-                                  tabSelected: isSelected,
-                                  onClose: () => widget.onClose(),
-                                )))
-                          ])).paddingOnly(left: 10, right: 5),
-                  Offstage(
-                    offstage: !showDivider,
-                    child: VerticalDivider(
-                      width: 1,
-                      indent: _kDividerIndent,
-                      endIndent: _kDividerIndent,
-                      color: MyTheme.tabbar(context).dividerColor,
-                    ),
-                  )
-                ],
+              height: _kTabBarHeight - 12,
+              margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 3),
+              padding: const EdgeInsets.only(left: 12, right: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AfCouleurs.carte
+                    : (hover.value ? AfCouleurs.filet : Colors.transparent),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                    color: isSelected ? AfCouleurs.bord : Colors.transparent),
               ),
-            )),
-      ),
-    );
+              child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _buildTabContent(),
+                    _CloseButton(
+                      visible: hover.value && widget.closable,
+                      tabSelected: isSelected,
+                      onClose: () => widget.onClose(),
+                    ),
+                  ]),
+            ),
+          ),
+        ));
   }
 
   @override

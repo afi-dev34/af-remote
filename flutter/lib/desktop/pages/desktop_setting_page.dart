@@ -27,18 +27,19 @@ import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
+import '../../af/af_style.dart';
 
-const double _kTabWidth = 200;
-const double _kTabHeight = 42;
-const double _kCardFixedWidth = 540;
-const double _kCardLeftMargin = 15;
-const double _kContentHMargin = 15;
+const double _kTabWidth = 240;
+const double _kTabHeight = 40;
+const double _kCardFixedWidth = 680;
+const double _kCardLeftMargin = 40;
+const double _kContentHMargin = 0;
 const double _kContentHSubMargin = _kContentHMargin + 33;
-const double _kCheckBoxLeftMargin = 10;
-const double _kRadioLeftMargin = 10;
-const double _kListViewBottomMargin = 15;
+const double _kCheckBoxLeftMargin = 0;
+const double _kRadioLeftMargin = 0;
+const double _kListViewBottomMargin = 32;
 const double _kTitleFontSize = 20;
-const double _kContentFontSize = 15;
+const double _kContentFontSize = 14;
 const Color _accentColor = MyTheme.accent;
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
@@ -221,6 +222,15 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   }
 
   List<Widget> _children() {
+    final pages = _childrenBruts();
+    final tabs = _settingTabs();
+    return [
+      for (var i = 0; i < pages.length; i++)
+        _AfPageReglage(cle: tabs[i].key, titre: translate(tabs[i].label), child: pages[i]),
+    ];
+  }
+
+  List<Widget> _childrenBruts() {
     final children = List<Widget>.empty(growable: true);
     for (final tab in DesktopSettingPage.tabKeys) {
       switch (tab) {
@@ -277,22 +287,24 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: AfCouleurs.fond,
       body: _buildBlock(
         children: <Widget>[
-          SizedBox(
+          Container(
             width: _kTabWidth,
+            color: AfCouleurs.rail,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _header(context),
                 Flexible(child: _listView(tabs: _settingTabs())),
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
+          const VerticalDivider(width: 1, color: AfCouleurs.filet),
           Expanded(
             child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
+              color: AfCouleurs.fond,
               child: PageView(
                 controller: controller,
                 physics: NeverScrollableScrollPhysics(),
@@ -335,10 +347,18 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             ),
           ).marginOnly(left: 20),
         if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 16, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(translate('Settings'),
+                    style: afTexte(24, poids: FontWeight.w600, titre: true, espacement: -0.4)),
+                const SizedBox(height: 4),
+                Text('AF-Remote sur ce poste', style: afTexte(12.5, couleur: AfCouleurs.discret)),
+              ],
+            ),
+          ),
         const Spacer(),
       ],
     );
@@ -353,44 +373,122 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   }
 
   Widget _listItem({required _TabInfo tab}) {
+    final survol = false.obs;
     return Obx(() {
-      bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
-        child: InkWell(
+      final selected = tab.key == selectedTab.value;
+      return MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => survol.value = true,
+        onExit: (_) => survol.value = false,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () {
             if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
-              }
+              final index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+              if (index == -1) return;
               controller.jumpToPage(index);
             }
             selectedTab.value = tab.key;
           },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+          child: Container(
+            height: _kTabHeight,
+            margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AfCouleurs.signalFond
+                  : (survol.value ? AfCouleurs.filet : Colors.transparent),
+              borderRadius: BorderRadius.circular(10),
             ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
+            child: Row(children: [
+              Icon(selected ? tab.selected : tab.unselected,
+                  size: 18, color: selected ? AfCouleurs.signal : AfCouleurs.discret),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(translate(tab.label),
+                    overflow: TextOverflow.ellipsis,
+                    style: afTexte(13.5,
+                        poids: selected ? FontWeight.w600 : FontWeight.w500,
+                        couleur: selected ? AfCouleurs.texte : AfCouleurs.discret)),
+              ),
+            ]),
+          ),
         ),
       );
     });
+  }
+}
+
+/// En-tête AF-Remote d'une page de réglages : grand titre et phrase d'explication.
+class _AfPageReglage extends StatelessWidget {
+  final SettingsTabKey cle;
+  final String titre;
+  final Widget child;
+  const _AfPageReglage({required this.cle, required this.titre, required this.child});
+
+  static const _descriptions = {
+    SettingsTabKey.general: "Démarrage du service, apparence, langue, son et enregistrement des sessions.",
+    SettingsTabKey.safety: "Qui peut prendre la main sur ce poste, et avec quel mot de passe.",
+    SettingsTabKey.network: "Serveur AF-Remote et proxy. À ne modifier que sur indication.",
+    SettingsTabKey.display: "Réglages appliqués par défaut à chaque prise en main.",
+    SettingsTabKey.account: "Votre compte technicien AF-Remote.",
+    SettingsTabKey.printer: "Impression à distance.",
+    SettingsTabKey.about: "Version et informations sur l'application.",
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_kCardLeftMargin, 34, 24, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titre, style: afTexte(28, poids: FontWeight.w600, titre: true, espacement: -0.6)),
+            const SizedBox(height: 6),
+            Text(_descriptions[cle] ?? '', style: afTexte(14, couleur: AfCouleurs.discret)),
+          ]),
+        ),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
+/// Interrupteur AF-Remote (remplace la case à cocher).
+class _AfInterrupteur extends StatelessWidget {
+  final bool actif;
+  final bool desactive;
+  const _AfInterrupteur({required this.actif, this.desactive = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: desactive ? 0.4 : 1,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: 36,
+        height: 20,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: actif ? AfCouleurs.signal : AfCouleurs.bordFort,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          alignment: actif ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 16,
+            height: 16,
+            decoration: BoxDecoration(
+              color: actif ? AfCouleurs.surSignal : AfCouleurs.texte,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -2678,29 +2776,28 @@ Widget _Card(
   return Row(
     children: [
       Flexible(
-        child: SizedBox(
+        child: Container(
           width: _kCardFixedWidth,
-          child: Card(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                        child: Text(
-                      translate(title),
-                      textAlign: TextAlign.start,
-                      style: const TextStyle(
-                        fontSize: _kTitleFontSize,
-                      ),
-                    )),
-                    ...?title_suffix
-                  ],
-                ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
-                ...children
-                    .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
-              ],
-            ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15),
+          margin: const EdgeInsets.only(left: _kCardLeftMargin, top: 16, right: 24),
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+          decoration: afCarte(rayon: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                      child: Text(
+                    translate(title),
+                    textAlign: TextAlign.start,
+                    style: afTexte(16, poids: FontWeight.w600, titre: true, espacement: -0.2),
+                  )),
+                  ...?title_suffix
+                ],
+              ).marginOnly(bottom: 10),
+              ...children.map((e) => e.marginOnly(top: 2)),
+            ],
+          ),
         ),
       ),
     ],
@@ -2753,36 +2850,34 @@ Widget _OptionCheckBox(
     enabled = false;
   }
 
+  final modifiable = enabled && !isOptFixed;
+  final styleLibelle = afTexte(14,
+      couleur: enabled ? AfCouleurs.texte : AfCouleurs.horsLigne, interligne: 1.35);
   return GestureDetector(
+    behavior: HitTestBehavior.opaque,
     child: Obx(
-      () => Row(
-        children: [
-          Checkbox(
-                  value: ref.value,
-                  onChanged: enabled && !isOptFixed ? onChanged : null)
-              .marginOnly(right: 5),
-          Offstage(
-            offstage: !ref.value || checkedIcon == null,
-            child: checkedIcon?.marginOnly(right: 5),
-          ),
-          // Without `trailing`, keep the original Expanded(Text) layout.
-          if (trailing == null)
-            Expanded(
-                child: Text(
-              translate(label),
-              style: TextStyle(color: disabledTextColor(context, enabled)),
-            ))
-          else ...[
-            Flexible(
-              child: Text(
-                translate(label),
-                style: TextStyle(color: disabledTextColor(context, enabled)),
-              ),
+      () => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(
+          children: [
+            Offstage(
+              offstage: !ref.value || checkedIcon == null,
+              child: checkedIcon?.marginOnly(right: 6),
             ),
-            trailing,
-            const Spacer(),
+            if (trailing == null)
+              Expanded(child: Text(translate(label), style: styleLibelle))
+            else ...[
+              Flexible(child: Text(translate(label), style: styleLibelle)),
+              trailing,
+              const Spacer(),
+            ],
+            const SizedBox(width: 16),
+            MouseRegion(
+              cursor: modifiable ? SystemMouseCursors.click : SystemMouseCursors.basic,
+              child: _AfInterrupteur(actif: ref.value, desactive: !modifiable),
+            ),
           ],
-        ],
+        ),
       ),
     ).marginOnly(left: _kCheckBoxLeftMargin),
     onTap: enabled && !isOptFixed
@@ -2807,19 +2902,41 @@ Widget _Radio<T>(BuildContext context,
           }
         }
       : null;
+  final choisi = value == groupValue;
+  final actif = onChange2 != null;
   return GestureDetector(
-    child: Row(
-      children: [
-        Radio<T>(value: value, groupValue: groupValue, onChanged: onChange2),
-        Expanded(
-          child: Text(translate(label),
-                  overflow: autoNewLine ? null : TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: _kContentFontSize,
-                      color: disabledTextColor(context, onChange2 != null)))
-              .marginOnly(left: 5),
-        ),
-      ],
+    behavior: HitTestBehavior.opaque,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 18,
+            height: 18,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                  color: choisi ? AfCouleurs.signal : AfCouleurs.bordFort, width: 1.6),
+            ),
+            child: choisi
+                ? Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                        color: AfCouleurs.signal, shape: BoxShape.circle))
+                : null,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(translate(label),
+                overflow: autoNewLine ? null : TextOverflow.ellipsis,
+                style: afTexte(14,
+                    poids: choisi ? FontWeight.w500 : FontWeight.w400,
+                    couleur: actif ? AfCouleurs.texte : AfCouleurs.horsLigne)),
+          ),
+        ],
+      ),
     ).marginOnly(left: _kRadioLeftMargin),
     onTap: () => onChange2?.call(value),
   );
@@ -2989,10 +3106,8 @@ Widget _Button(String label, Function() onPressed,
     {bool enabled = true, String? tip, ButtonStyle? style}) {
   var button = ElevatedButton(
     onPressed: enabled ? onPressed : null,
-    child: Text(
-      translate(label),
-    ).marginSymmetric(horizontal: 15),
-    style: style,
+    child: Text(translate(label)),
+    style: style ?? _afStyleBouton,
   );
   StatefulWidget child;
   if (tip == null) {
@@ -3011,13 +3126,25 @@ Widget _SubButton(String label, Function() onPressed, [bool enabled = true]) {
     children: [
       ElevatedButton(
         onPressed: enabled ? onPressed : null,
-        child: Text(
-          translate(label),
-        ).marginSymmetric(horizontal: 15),
+        style: _afStyleBouton,
+        child: Text(translate(label)),
       ),
     ],
   ).marginOnly(left: _kContentHSubMargin);
 }
+
+/// Bouton secondaire AF-Remote : graphite bordé (le vert est réservé à l'action principale).
+final ButtonStyle _afStyleBouton = ElevatedButton.styleFrom(
+  elevation: 0,
+  backgroundColor: AfCouleurs.carteSurvol,
+  foregroundColor: AfCouleurs.texte,
+  disabledBackgroundColor: AfCouleurs.carte,
+  disabledForegroundColor: AfCouleurs.horsLigne,
+  side: const BorderSide(color: AfCouleurs.bordFort),
+  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+  textStyle: afTexte(13, poids: FontWeight.w600),
+);
 
 // ignore: non_constant_identifier_names
 Widget _SubLabeledWidget(BuildContext context, String label, Widget child,
