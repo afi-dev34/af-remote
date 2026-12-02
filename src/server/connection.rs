@@ -389,6 +389,9 @@ pub struct Connection {
     last_test_delay: Option<Instant>,
     network_delay: u32,
     lock_after_session_end: bool,
+    /// AF-Remote : accès personnel (télétravail) du collaborateur du poste, entré avec son mot de passe personnel ou
+    /// un code reçu par e-mail : écran du poste masqué pendant toute la session, session Windows verrouillée à la fin.
+    af_acces_perso: bool,
     show_remote_cursor: bool,
     // by peer
     ip: String,
@@ -604,6 +607,7 @@ impl Connection {
             last_test_delay: None,
             network_delay: 0,
             lock_after_session_end: false,
+            af_acces_perso: false,
             show_remote_cursor: false,
             follow_remote_cursor: false,
             follow_remote_window: false,
@@ -2618,6 +2622,47 @@ impl Connection {
         state.failures = 0;
     }
 
+    /// AF-Remote : télétravail. Vérifie le mot de passe reçu contre l'empreinte du mot de passe personnel
+    /// (`af-acces-perso`) puis contre celle du code à usage unique (`af-acces-code` = « empreinte-expiration »),
+    /// toutes deux calculées par AF-Nexus avec le sel de ce poste. Le code est effacé dès qu'il a servi.
+    fn af_verifier_acces_personnel(&self) -> Option<&'static str> {
+        let perso = Config::get_option("af-acces-perso");
+        if let Ok(h1) = hex::decode(perso.trim()) {
+            if h1.len() == 32 && self.verify_h1(&h1) {
+                return Some("mot de passe personnel");
+            }
+        }
+        let code = Config::get_option("af-acces-code");
+        if let Some((empreinte, expiration)) = code.trim().rsplit_once('-') {
+            let maintenant = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(u64::MAX);
+            if let (Ok(h1), Ok(expiration)) = (hex::decode(empreinte), expiration.parse::<u64>()) {
+                if h1.len() == 32 && maintenant <= expiration && self.verify_h1(&h1) {
+                    Config::set_option("af-acces-code".to_owned(), String::new());
+                    return Some("code reçu par e-mail");
+                }
+            }
+        }
+        None
+    }
+
+    /// AF-Remote : écran du poste masqué pendant un accès personnel (mode confidentialité de RustDesk, déclenché par
+    /// le poste lui-même). Sans effet si le mode n'est pas disponible sur ce Windows.
+    async fn af_masquer_ecran(&mut self) {
+        #[cfg(windows)]
+        {
+            let impl_key = privacy_mode::DEFAULT_PRIVACY_MODE_IMPL.to_owned();
+            if impl_key.is_empty() {
+                log::warn!("AF-Remote : écran non masqué (mode confidentialité indisponible sur ce poste)");
+                return;
+            }
+            self.privacy_mode = true;
+            self.turn_on_privacy(impl_key).await;
+        }
+    }
+
     fn validate_password(&mut self, allow_permanent_password: bool) -> bool {
         if password::temporary_enabled() {
             let password = password::temporary_password();
@@ -3039,6 +3084,33 @@ impl Connection {
             let allow_logon_screen_password =
                 crate::get_builtin_option(keys::OPTION_ALLOW_LOGON_SCREEN_PASSWORD) == "Y"
                     && is_logon();
+
+            // AF-Remote : télétravail. Le collaborateur du poste entre avec son mot de passe personnel ou un code reçu par
+            // e-mail (empreintes posées par l'agent AF-Nexus), sans demande d'accord ; l'écran du poste est masqué.
+            if !lr.password.is_empty() && Config::get_option("af-teletravail") == "Y" {
+                let (failure, res) = self.check_failure(0).await;
+                if !res {
+                    return true;
+                }
+                if let Some(moyen) = self.af_verifier_acces_personnel() {
+                    self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
+                    self.af_acces_perso = true;
+                    self.lock_after_session_end = true;
+                    log::info!("AF-Remote : accès personnel (télétravail) par {}", moyen);
+                    if !self.send_logon_response_and_keep_alive().await {
+                        return false;
+                    }
+                    self.try_start_cm(lr.my_id, lr.my_name, self.authorized);
+                    self.af_masquer_ecran().await;
+                    return true;
+                }
+                if password::approve_mode() == ApproveMode::Click {
+                    // Le mot de passe du poste n'est pas accepté dans ce mode : c'était un essai d'accès personnel raté
+                    self.update_failure_with_scope(failure, false, 0, FailureScope::Default);
+                    self.send_login_error(crate::client::LOGIN_MSG_PASSWORD_WRONG).await;
+                    return true;
+                }
+            }
 
             if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
                 || password::approve_mode() == ApproveMode::Both && !password::has_valid_password()
@@ -4819,6 +4891,11 @@ impl Connection {
     }
 
     async fn toggle_privacy_mode(&mut self, t: TogglePrivacyMode) {
+        // AF-Remote : pendant un accès personnel, l'écran du poste reste masqué (refus de l'enlever à distance)
+        if !t.on && self.af_acces_perso {
+            log::info!("AF-Remote : demande d'afficher l'écran refusée pendant un accès personnel");
+            return;
+        }
         if t.on {
             self.turn_on_privacy(t.impl_key).await;
         } else {

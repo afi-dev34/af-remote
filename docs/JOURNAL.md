@@ -34,6 +34,21 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Télétravail : accès personnel sur le poste et fenêtre chez le collaborateur (maquettes N et O)
+**Auteur :** Alexandre
+**Fait :** sur le poste (`src/server/connection.rs`) : si `af-teletravail` = Y et qu'un mot de passe arrive, il est
+d'abord comparé aux empreintes posées par l'agent AF-Nexus : `af-acces-perso` (mot de passe personnel) puis
+`af-acces-code` (« empreinte-expiration », code à usage unique, effacé dès qu'il a servi). Réussite : entrée sans demande
+d'accord, écran du poste masqué (mode confidentialité déclenché par le poste, refus de le retirer à distance), session
+Windows verrouillée à la fin. Échec : compté dans la protection contre les essais de RustDesk (en mode « accord »,
+réponse « mot de passe incorrect »). Chez le collaborateur (`af/af_teletravail.dart`) : au clic sur « Prendre la main »,
+AF-Remote demande à AF-Nexus (`/api/teletravail/poste`) si le code est celui d'un poste en télétravail ; si oui, fenêtre
+« Mot de passe ou code », « Recevoir un code par e-mail », « Changer ma façon de me connecter », « Demander l'accord à
+la personne devant le poste ». AF-Nexus injoignable : connexion habituelle.
+**Décisions :** le secret est vérifié par le poste lui-même ; la demande à AF-Nexus ne transmet que le code du poste.
+**À suivre :** compiler et essayer sur le PC (partie Windows de l'écran masqué non compilée sur le Mac) ; écran masqué
+personnalisé (texte de la maquette O) ; ne pas compter un accès personnel comme « dernière intervention ».
+
 ## 2026-12-02 — Poste de parc : numéro de poste à la place du code (maquette M)
 **Auteur :** Alexandre
 **Fait :** sur un poste géré, la vitrine n'affiche plus le code AF-Remote ni « Copier » : à la place, le numéro de poste

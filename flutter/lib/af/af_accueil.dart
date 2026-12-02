@@ -12,6 +12,7 @@ import 'package:get/get.dart';
 
 import 'af_journal.dart';
 import 'af_style.dart';
+import 'af_teletravail.dart';
 import 'af_compte.dart';
 import 'af_postes.dart';
 import 'af_vignettes.dart';
@@ -231,11 +232,22 @@ class _AfTableauState extends State<_AfTableau> {
     super.dispose();
   }
 
-  void _prendreLaMain([String? id]) {
+  Future<void> _prendreLaMain([String? id]) async {
     final code = (id ?? _code.text).replaceAll(' ', '').trim();
     if (code.isEmpty) {
       _focus.requestFocus();
       return;
+    }
+    // Poste de parc ouvert au télétravail : mot de passe personnel ou code par e-mail, sans demande d'accord
+    final infos = await afInfosTeletravail(code);
+    if (!mounted) return;
+    if (infos != null) {
+      final choix = await afFenetreTeletravail(context, code, infos);
+      if (!mounted || choix == null) return;
+      if (choix is AfEntreeAvecSecret) {
+        connect(context, code, password: choix.secret);
+        return;
+      }
     }
     connect(context, code);
   }
