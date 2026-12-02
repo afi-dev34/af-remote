@@ -148,11 +148,12 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
   @override
   void initState() {
     super.initState();
-    // Une fois par lancement : la personne peut ensuite agrandir si elle le souhaite
+    // Une fois par lancement, après que le moteur a remis la taille enregistrée de la fenêtre
     if (!_fenetreAjustee) {
       _fenetreAjustee = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
+      Future.delayed(const Duration(milliseconds: 1500), () async {
         try {
+          if (await windowManager.isMaximized()) await windowManager.unmaximize();
           await windowManager.setSize(tailleFenetre);
           await windowManager.center();
         } catch (_) {}
@@ -177,187 +178,269 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
     });
   }
 
-  String _codeLisible(String id) {
+  /// « 257089601 » → ["257", "089", "601"] (groupes de 3 en partant de la fin, comme on le dicte).
+  static List<String> _groupes(String id) {
     final brut = id.replaceAll(' ', '');
-    if (!RegExp(r'^\d+$').hasMatch(brut)) return brut;
-    final b = StringBuffer();
-    for (var i = 0; i < brut.length; i++) {
-      if (i > 0 && (brut.length - i) % 3 == 0) b.write(' ');
-      b.write(brut[i]);
+    if (!RegExp(r'^\d+$').hasMatch(brut)) return [brut];
+    final g = <String>[];
+    for (var fin = brut.length; fin > 0; fin -= 3) {
+      g.insert(0, brut.substring(fin - 3 < 0 ? 0 : fin - 3, fin));
     }
-    return b.toString();
+    return g;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AfCouleurs.fond,
-        gradient: RadialGradient(center: Alignment(-0.6, -1.0), radius: 1.2, colors: [Color(0x2122D3A6), Color(0x0022D3A6)]),
-      ),
-      child: LayoutBuilder(builder: (context, contraintes) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(34, 24, 34, 18),
-        child: ConstrainedBox(
-          // Contenu centré verticalement si la fenêtre est plus haute que lui
-          constraints: BoxConstraints(minHeight: contraintes.maxHeight - 42),
-          child: Center(
+    return Stack(children: [
+      const Positioned.fill(child: CustomPaint(painter: _FiligraneAfRemote())),
+      Positioned.fill(
+        child: LayoutBuilder(
+          builder: (context, c) => SingleChildScrollView(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Obx(() => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
-                  decoration: BoxDecoration(color: AfCouleurs.signalFond, borderRadius: BorderRadius.circular(999)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.verified_user_outlined, size: 15, color: AfCouleurs.signalClair),
-                    const SizedBox(width: 6),
-                    Text('Suivi par AF Informatique', style: afTexte(12, poids: FontWeight.w600, couleur: AfCouleurs.signalClair)),
-                  ]),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    [AfPosteGere.cabinet.value, AfPosteGere.poste.value].where((s) => s.isNotEmpty).join(' · '),
-                    overflow: TextOverflow.ellipsis,
-                    style: afTexte(12, couleur: AfCouleurs.discret),
+              constraints: BoxConstraints(minHeight: c.maxHeight),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 34, 18),
+                    child: Obx(() => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                          SizedBox(width: 250, child: _vitrine()),
+                          const SizedBox(width: 12),
+                          Expanded(child: _infos()),
+                        ])),
                   ),
                 ),
-              ]),
-              const SizedBox(height: 20),
-              Text('Besoin d\'aide ? Votre technicien a seulement besoin de ce code.',
-                  style: afTexte(30, poids: FontWeight.w700, titre: true, interligne: 1.12, espacement: -0.4)),
-              const SizedBox(height: 8),
-              Text('Il vous demandera votre accord avant de voir l\'écran, et vous verrez sa photo pendant toute l\'intervention.',
-                  style: afTexte(14, couleur: AfCouleurs.discret, interligne: 1.5)),
-              const SizedBox(height: 22),
-              IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: _carteCode()),
-                  const SizedBox(width: 12),
-                  _carteContact(),
-                ]),
               ),
-              const SizedBox(height: 16),
-              _etat(),
-              const SizedBox(height: 14),
-              Row(children: [
-                _cadenas(taille: 12),
-                const SizedBox(width: 6),
-                Text('Réglages gérés par AF Informatique', style: afTexte(12, couleur: AfCouleurs.discret)),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => afMontrerInfosPoste(context, _version),
-                  child: Text('Informations · version $_version',
-                      style: afTexte(12, couleur: AfCouleurs.discret).copyWith(decoration: TextDecoration.underline)),
-                ),
-              ]),
-            ])),
             ),
           ),
         ),
-      )),
-    );
+      ),
+    ]);
   }
 
-  Widget _carteCode() {
+  /// Colonne de gauche : logo en grand avec son halo, nom, « Suivi par AF Informatique », cabinet et poste.
+  Widget _vitrine() {
+    final lieu = [AfPosteGere.cabinet.value, AfPosteGere.poste.value].where((s) => s.isNotEmpty).join(' · ');
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: 140,
+        height: 140,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32),
+          boxShadow: const [
+            BoxShadow(color: Color(0x5922D3A6), blurRadius: 60, offset: Offset(0, 18)),
+            BoxShadow(color: Color(0x405EEAC4), spreadRadius: 1),
+          ],
+        ),
+        child: ClipRRect(borderRadius: BorderRadius.circular(32), child: Image.asset('assets/icon.png', fit: BoxFit.cover)),
+      ),
+      const SizedBox(height: 18),
+      Text('AF-Remote', style: afTexte(26, poids: FontWeight.w700, titre: true, espacement: -0.3)),
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.fromLTRB(9, 6, 12, 6),
+        decoration: BoxDecoration(
+          color: const Color(0xD91A2A26),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x405EEAC4)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.verified_user_outlined, size: 14, color: AfCouleurs.signalClair),
+          const SizedBox(width: 6),
+          Text('Suivi par AF Informatique', style: afTexte(12, poids: FontWeight.w600, couleur: AfCouleurs.signalClair)),
+        ]),
+      ),
+      if (lieu.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(lieu, textAlign: TextAlign.center, style: afTexte(12, couleur: AfCouleurs.discret)),
+      ],
+    ]);
+  }
+
+  /// Colonne de droite : le code en tuiles, qui appeler, l'état, la règle du contrat.
+  Widget _infos() {
+    final d = _derniere;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('BESOIN D\'AIDE ?', style: afTexte(12, poids: FontWeight.w600, couleur: AfCouleurs.signalClair, espacement: 0.6)),
+      const SizedBox(height: 6),
+      Text('Donnez ce code à votre technicien.', style: afTexte(26, poids: FontWeight.w700, titre: true, interligne: 1.15)),
+      const SizedBox(height: 14),
+      _tuilesCode(),
+      const SizedBox(height: 12),
+      Text('Il vous demandera votre accord avant de voir l\'écran, et vous verrez sa photo pendant toute l\'intervention.',
+          style: afTexte(13, couleur: AfCouleurs.discret, interligne: 1.5)),
+      const SizedBox(height: 14),
+      _carteContact(),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _pastille(
+          Container(width: 7, height: 7, decoration: const BoxDecoration(color: AfCouleurs.signal, shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: AfCouleurs.signal, blurRadius: 8)])),
+          'Prêt · chiffré de bout en bout',
+        ),
+        _pastille(
+          const Icon(Icons.schedule_rounded, size: 13, color: AfCouleurs.discret),
+          d == null
+              ? 'Aucune intervention sur ce poste pour l\'instant'
+              : 'Dernière intervention : ${_deux(d.le.day)}/${_deux(d.le.month)} à ${_deux(d.le.hour)}:${_deux(d.le.minute)}'
+                  '${d.nom.isNotEmpty ? ' · ${d.nom}' : ''} · ${afDuree(d.dureeSecondes)}',
+        ),
+      ]),
+      const SizedBox(height: 12),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(top: 2), child: _cadenas(taille: 13)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(AfPosteGere.regle(AfPosteGere.mode.value), style: afTexte(12, couleur: AfCouleurs.discret, interligne: 1.45)),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Text('Réglages gérés par AF Informatique', style: afTexte(11, couleur: AfCouleurs.horsLigne)),
+        const Spacer(),
+        InkWell(
+          onTap: () => afMontrerInfosPoste(context, _version),
+          child: Text('Informations · $_version',
+              style: afTexte(11, couleur: AfCouleurs.horsLigne).copyWith(decoration: TextDecoration.underline)),
+        ),
+      ]),
+    ]);
+  }
+
+  Widget _tuilesCode() {
     return ListenableBuilder(
       listenable: gFFI.serverModel,
       builder: (context, _) {
         final id = gFFI.serverModel.serverId.text;
-        return Container(
-          padding: const EdgeInsets.fromLTRB(22, 16, 16, 16),
-          decoration: afCarte(rayon: 16),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('Code de cet ordinateur', style: afTexte(12, couleur: AfCouleurs.discret)),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: SelectableText(_codeLisible(id),
-                      style: afTexte(38, poids: FontWeight.w700, titre: true, espacement: 2)),
-                ),
-              ]),
+        return Row(children: [
+          for (final g in _groupes(id)) ...[
+            Container(
+              height: 70,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    colors: [Color(0xFF1A1F2A), Color(0xFF12161E)]),
+                border: Border.all(color: AfCouleurs.bordFort),
+              ),
+              child: Text(g, style: afTexte(33, poids: FontWeight.w700, titre: true, espacement: 2)),
             ),
-            OutlinedButton.icon(
-              onPressed: () {
+            const SizedBox(width: 8),
+          ],
+          Tooltip(
+            message: 'Copier le code',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
                 Clipboard.setData(ClipboardData(text: id.replaceAll(' ', '')));
                 showToast(translate('Copied'));
               },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AfCouleurs.texte,
-                side: const BorderSide(color: AfCouleurs.bordFort),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                minimumSize: const Size(0, 38),
+              child: Container(
+                width: 48,
+                height: 48,
+                margin: const EdgeInsets.only(left: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xCC151922),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AfCouleurs.bordFort),
+                ),
+                child: const Icon(Icons.copy_rounded, size: 18, color: AfCouleurs.texte),
               ),
-              icon: const Icon(Icons.copy_rounded, size: 15),
-              label: Text('Copier', style: afTexte(13, poids: FontWeight.w600)),
             ),
-          ]),
-        );
+          ),
+        ]);
       },
     );
   }
 
   Widget _carteContact() {
     return Container(
-      width: 250,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      decoration: afCarte(rayon: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text('AF Informatique', style: afTexte(12, couleur: AfCouleurs.discret)),
-        const SizedBox(height: 6),
-        SelectableText(AfPosteGere.telephone.value.isEmpty ? '—' : AfPosteGere.telephone.value,
-            style: afTexte(18, poids: FontWeight.w700, titre: true)),
-        const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(AfPosteGere.email.value, maxLines: 1, style: afTexte(12, couleur: AfCouleurs.discret)),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xD9151922),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AfCouleurs.bordFort),
+      ),
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AfCouleurs.signalFond, shape: BoxShape.circle),
+          child: const Icon(Icons.phone_outlined, size: 20, color: AfCouleurs.signal),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('AF Informatique', style: afTexte(12, couleur: AfCouleurs.discret)),
+            SelectableText(AfPosteGere.telephone.value.isEmpty ? '—' : AfPosteGere.telephone.value,
+                style: afTexte(19, poids: FontWeight.w700, titre: true)),
+            Text(AfPosteGere.email.value, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(12, couleur: AfCouleurs.discret)),
+          ]),
         ),
       ]),
     );
   }
 
-  Widget _etat() {
-    final d = _derniere;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: afCarte(rayon: 14, fond: Colors.transparent),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(color: AfCouleurs.signal, shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: AfCouleurs.signal, blurRadius: 8)]),
-          ),
-          const SizedBox(width: 8),
-          Text('Prêt · chiffré de bout en bout', style: afTexte(13)),
-          const Spacer(),
-          const Icon(Icons.schedule_rounded, size: 14, color: AfCouleurs.discret),
+  Widget _pastille(Widget icone, String texte) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xCC151922),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AfCouleurs.bord),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          icone,
           const SizedBox(width: 6),
-          Text(
-            d == null
-                ? 'Aucune intervention sur ce poste pour l\'instant'
-                : 'Dernière intervention : ${_deux(d.le.day)}/${_deux(d.le.month)} à ${_deux(d.le.hour)}:${_deux(d.le.minute)}'
-                    '${d.nom.isNotEmpty ? ' · ${d.nom}' : ''} · ${afDuree(d.dureeSecondes)}',
-            style: afTexte(13, couleur: const Color(0xFFC7CEDA)),
-          ),
+          Text(texte, style: afTexte(12, couleur: const Color(0xFFC7CEDA))),
         ]),
-        const SizedBox(height: 10),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(top: 2), child: _cadenas(taille: 14)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(AfPosteGere.regle(AfPosteGere.mode.value),
-                style: afTexte(13, couleur: const Color(0xFFC7CEDA), interligne: 1.45)),
-          ),
-        ]),
-      ]),
+      );
+}
+
+/// Filigrane de la proposition A : trame de points, halo vert, et la vague du logo AF-Remote qui traverse la fenêtre.
+class _FiligraneAfRemote extends CustomPainter {
+  const _FiligraneAfRemote();
+
+  @override
+  void paint(Canvas canvas, Size t) {
+    final rect = Offset.zero & t;
+    canvas.drawRect(rect, Paint()..color = AfCouleurs.rail);
+    final point = Paint()..color = const Color(0x0FE8ECF3);
+    for (double x = 2; x < t.width; x += 22) {
+      for (double y = 2; y < t.height; y += 22) {
+        canvas.drawCircle(Offset(x, y), 1, point);
+      }
+    }
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.56, -0.2),
+          radius: 0.9,
+          colors: const [Color(0x4D22D3A6), Color(0x0022D3A6)],
+        ).createShader(rect),
     );
+    Path vague(double decalage) => Path()
+      ..moveTo(-40, t.height * 0.70 + decalage)
+      ..cubicTo(t.width * 0.2, t.height * 0.70 + decalage, t.width * 0.3, t.height * 0.42 + decalage, t.width * 0.51, t.height * 0.42 + decalage)
+      ..cubicTo(t.width * 0.72, t.height * 0.42 + decalage, t.width * 0.83, t.height * 0.2 + decalage, t.width + 40, t.height * 0.18 + decalage);
+    final degrade = const LinearGradient(colors: [Color(0x0022D3A6), Color(0x8C5EEAC4), Color(0x0022D3A6)], stops: [0, 0.45, 1])
+        .createShader(rect);
+    // Halo large et doux sous la vague, puis la vague elle-même et une seconde plus fine
+    final halo = const LinearGradient(colors: [Color(0x0022D3A6), Color(0x1F5EEAC4), Color(0x0022D3A6)], stops: [0, 0.45, 1])
+        .createShader(rect);
+    Paint trait(Shader shader, double largeur) => Paint()
+      ..shader = shader
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = largeur;
+    canvas.drawPath(vague(0), trait(halo, 46));
+    canvas.drawPath(vague(0), trait(degrade, 3));
+    canvas.drawPath(vague(50), trait(degrade, 1.5));
   }
+
+  @override
+  bool shouldRepaint(covariant _FiligraneAfRemote oldDelegate) => false;
 }
 
 /// Maquette J : informations en lecture seule (remplacent les réglages sur un poste verrouillé).

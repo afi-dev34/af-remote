@@ -34,6 +34,14 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Poste géré : version « vitrine » (maquette K, validée)
+**Auteur :** Alexandre
+**Fait :** fenêtre du poste géré redessinée d'après la proposition A choisie par Alexandre : logo AF-Remote en grand
+avec halo, « Suivi par AF Informatique », cabinet et poste à gauche ; filigrane (trame de points, halo vert, vague du
+logo) dessiné par `_FiligraneAfRemote` ; code en tuiles de trois chiffres avec « Copier », carte téléphone, pastilles
+d'état et de dernière intervention, règle du contrat. Taille 780 × 600 appliquée 1,5 s après l'ouverture (le moteur
+remettait la taille enregistrée juste après notre premier réglage).
+
 ## 2026-12-02 — Fenêtre d'un poste géré (maquettes I et J)
 **Auteur :** Alexandre
 **Fait :** `af/af_poste_gere.dart` : quand l'agent AF-Nexus a posé `af-poste-gere` = `Y`, la fenêtre principale devient
