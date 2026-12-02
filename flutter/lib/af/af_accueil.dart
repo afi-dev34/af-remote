@@ -253,6 +253,8 @@ class _AfTableauState extends State<_AfTableau> {
         children: [
           _Recents(prendreLaMain: _prendreLaMain),
           const SizedBox(height: 26),
+          _Decouverts(prendreLaMain: _prendreLaMain),
+          const SizedBox(height: 26),
           _Dossiers(ouvrir: widget.ouvrirPostes),
         ],
       );
@@ -535,6 +537,72 @@ Widget _grille({required int colonnes, required double ecart, required List<Widg
       children: enfants.map((e) => SizedBox(width: largeur, child: e)).toList(),
     );
   });
+}
+
+// --- Découverts : postes AF-Remote / RustDesk du même réseau local ------------------------------------------------
+
+class _Decouverts extends StatefulWidget {
+  final void Function([String? id]) prendreLaMain;
+  const _Decouverts({required this.prendreLaMain});
+  @override
+  State<_Decouverts> createState() => _DecouvertsState();
+}
+
+class _DecouvertsState extends State<_Decouverts> {
+  bool _recherche = false;
+
+  @override
+  void initState() {
+    super.initState();
+    bind.mainLoadLanPeers();
+    _chercher();
+  }
+
+  /// Annonce sur le réseau local ; les réponses arrivent en quelques secondes.
+  Future<void> _chercher() async {
+    if (_recherche) return;
+    setState(() => _recherche = true);
+    await bind.mainDiscover();
+    await Future.delayed(const Duration(seconds: 3));
+    await bind.mainLoadLanPeers();
+    if (mounted) setState(() => _recherche = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: gFFI.lanPeersModel,
+      builder: (context, _) {
+        final postes = gFFI.lanPeersModel.peers.take(6).toList();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _titreSection('Découverts',
+              detail: postes.isEmpty ? 'sur ce réseau' : 'ordinateurs AF-Remote sur ce réseau',
+              action: _recherche
+                  ? Row(mainAxisSize: MainAxisSize.min, children: [
+                      const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 1.6, color: AfCouleurs.signal)),
+                      const SizedBox(width: 8),
+                      Text('Recherche…', style: afTexte(12, couleur: AfCouleurs.discret)),
+                    ])
+                  : _lien('Rechercher', _chercher)),
+          if (postes.isEmpty)
+            _Vide(
+              icone: Icons.wifi_find_rounded,
+              titre: _recherche ? 'Recherche des ordinateurs du réseau…' : 'Aucun ordinateur trouvé sur ce réseau',
+              texte: 'Seuls les ordinateurs du même réseau local où AF-Remote est ouvert apparaissent ici.',
+            )
+          else
+            _grille(
+              colonnes: 3,
+              ecart: 12,
+              enfants: postes.map((p) => _CartePoste(poste: p, action: () => widget.prendreLaMain(p.id))).toList(),
+            ),
+        ]);
+      },
+    );
+  }
 }
 
 // --- Récents ------------------------------------------------------------------------------------------------------
