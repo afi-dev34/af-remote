@@ -52,7 +52,10 @@ if (-not (Test-Path $dll)) {
   $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
   $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
   if (-not $msbuild) { throw "MSBuild introuvable (Visual Studio Build Tools)." }
-  & $msbuild "$src\WindowInjection\WindowInjection.vcxproj" -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10
+  # Le projet vise Visual Studio 2019 (v142) : on construit avec les outils de Visual Studio 2022 (v143) et le kit
+  # Windows 10 installé, sans rien installer de plus sur le PC.
+  & $msbuild "$src\WindowInjection\WindowInjection.vcxproj" -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10 `
+    /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
   if ($LASTEXITCODE -ne 0) { throw "Construction de WindowInjection.dll : échec ($LASTEXITCODE)" }
   New-Item -ItemType Directory -Force -Path (Split-Path $dll) | Out-Null
   Copy-Item "$src\WindowInjection\x64\Release\WindowInjection.dll" $dll -Force
