@@ -1,7 +1,7 @@
 # AF-Remote : compilation de l'application Windows x64 sur le PC de compilation (préparé par af/preparer-windows.ps1).
 # Reprend la recette de la CI RustDesk 1.5.3 pour Windows x64 : pont Rust-Flutter régénéré, puis
 # build.py --portable --flutter --skip-portable-pack --hwcodec --vram.
-# Résultat : C:\dev\af-remote-windows (dossier de l'application, à lancer ou à installer depuis l'application).
+# Résultat : C:\dev\af-remote-windows (dossier de l'application ; installation : AF-Remote.exe --silent-install, en admin).
 param([switch]$SansMiseAJour)
 $ErrorActionPreference = "Stop"
 $racine = "C:\dev"
@@ -31,4 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw "build.py a échoué ($LASTEXITCODE)" }
 $sortie = "$racine\af-remote-windows"
 if (Test-Path $sortie) { Remove-Item $sortie -Recurse -Force }
 Copy-Item "$depot\flutter\build\windows\x64\runner\Release" $sortie -Recurse
+# Le programme porte le nom de l'application : l'installateur (--silent-install) attend « AF-Remote.exe »
+# et bloque sur une fenêtre d'erreur invisible si le fichier s'appelle encore « rustdesk.exe ».
+Move-Item "$sortie\rustdesk.exe" "$sortie\AF-Remote.exe" -Force
 Write-Host "Application prête : $sortie"
