@@ -23,6 +23,8 @@ class AfPosteGere {
   static final telephone = ''.obs;
   static final email = ''.obs;
   static final droits = <String, bool>{}.obs;
+  /// Demande d'ouverture de la fenêtre Informations (menu de la barre des tâches).
+  static final infosDemandees = false.obs;
   static Timer? _minuteur;
 
   static void demarrer() {
@@ -140,6 +142,7 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
   AfDerniereIntervention? _derniere;
   String _version = '';
   Timer? _minuteur;
+  Worker? _ecouteInfos;
 
   /// Taille de la fenêtre d'un poste géré : compacte (la fenêtre du technicien est bien plus grande).
   static const tailleFenetre = Size(780, 600);
@@ -161,10 +164,25 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
     }
     _relire();
     _minuteur = Timer.periodic(const Duration(seconds: 15), (_) => _relire());
+    // « Informations » du menu de la barre des tâches (aussi au lancement, si la demande a précédé la fenêtre)
+    _ecouteInfos = ever<bool>(AfPosteGere.infosDemandees, (v) {
+      if (v) _montrerInfos();
+    });
+    if (AfPosteGere.infosDemandees.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _montrerInfos());
+    }
+  }
+
+  Future<void> _montrerInfos() async {
+    AfPosteGere.infosDemandees.value = false;
+    if (!mounted) return;
+    final v = _version.isNotEmpty ? _version : await AfPosteGere.version();
+    if (mounted) afMontrerInfosPoste(context, v);
   }
 
   @override
   void dispose() {
+    _ecouteInfos?.dispose();
     _minuteur?.cancel();
     super.dispose();
   }

@@ -28,7 +28,7 @@ fn make_tray() -> hbb_common::ResultType<()> {
     use hbb_common::anyhow::Context;
     use tao::event_loop::{ControlFlow, EventLoopBuilder};
     use tray_icon::{
-        menu::{Menu, MenuEvent, MenuItem},
+        menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
         TrayIcon, TrayIconBuilder, TrayIconEvent as TrayEvent,
     };
 
@@ -64,13 +64,22 @@ fn make_tray() -> hbb_common::ResultType<()> {
     let mut event_loop = EventLoopBuilder::new().build();
 
     let tray_menu = Menu::new();
-    // AF-Remote : sur un poste verrouillé par AF-Nexus, pas d'arrêt du service depuis la barre des tâches
-    // (sinon plus de dépannage possible). Réglage posé par l'agent, lu auprès du service.
-    let af_verrouille = crate::ipc::get_options()
-        .get("af-reglages-verrouilles")
-        .map(|v| v == "Y")
-        .unwrap_or(false);
-    let hide_stop_service = af_verrouille
+    // AF-Remote : réglages posés par l'agent AF-Nexus, lus auprès du service. Juste après l'ouverture de session,
+    // le service peut ne pas encore répondre : on réessaie quelques secondes avant de construire le menu.
+    let mut af_options = crate::ipc::get_options();
+    for _ in 0..6 {
+        if af_options.contains_key("af-poste-gere") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        af_options = crate::ipc::get_options();
+    }
+    let af_oui = |k: &str| af_options.get(k).map(|v| v == "Y").unwrap_or(false);
+    let af_gere = af_oui("af-poste-gere");
+    // Sur un poste verrouillé par AF-Nexus, pas d'arrêt du service depuis la barre des tâches
+    // (sinon plus de dépannage possible).
+    let hide_stop_service = af_gere
+        || af_oui("af-reglages-verrouilles")
         || crate::ui_interface::get_builtin_option(keys::OPTION_HIDE_STOP_SERVICE) == "Y";
     // The tray icon is only shown when the service is running, so we don't need to check
     // the `stop-service` option here.
@@ -79,8 +88,30 @@ fn make_tray() -> hbb_common::ResultType<()> {
     } else {
         None
     };
-    let open_i = MenuItem::new(translate("Open".to_owned()), true, None);
-    if let Some(quit_i) = &quit_i {
+    // Poste géré : menu d'AF-Remote (code visible, copier le code, informations), sans « Quitter ».
+    let af_code = if af_gere { af_code_lisible(&crate::ipc::get_id()) } else { String::new() };
+    let open_i = MenuItem::new(
+        if af_gere { "Ouvrir AF-Remote".to_owned() } else { translate("Open".to_owned()) },
+        true,
+        None,
+    );
+    let copier_i = MenuItem::new("Copier le code de l'ordinateur", true, None);
+    let infos_i = MenuItem::new("Informations", true, None);
+    if af_gere {
+        let entete = MenuItem::new(format!("AF-Remote · prêt   {}", af_code), false, None);
+        let pied = MenuItem::new("Géré par AF Informatique", false, None);
+        tray_menu
+            .append_items(&[
+                &entete,
+                &PredefinedMenuItem::separator(),
+                &open_i,
+                &copier_i,
+                &infos_i,
+                &PredefinedMenuItem::separator(),
+                &pied,
+            ])
+            .ok();
+    } else if let Some(quit_i) = &quit_i {
         tray_menu.append_items(&[&open_i, quit_i]).ok();
     } else {
         tray_menu.append_items(&[&open_i]).ok();
@@ -193,7 +224,9 @@ fn make_tray() -> hbb_common::ResultType<()> {
         }
 
         if let Ok(event) = menu_channel.try_recv() {
-            if let Some(quit_i) = &quit_i {
+            if event.id == open_i.id() && quit_i.is_none() {
+                open_func();
+            } else if let Some(quit_i) = &quit_i {
                 if event.id == quit_i.id() {
                     /* failed in windows, seems no permission to check system process
                     if !crate::check_process("--server", false) {
@@ -224,8 +257,16 @@ fn make_tray() -> hbb_common::ResultType<()> {
                 } else if event.id == open_i.id() {
                     open_func();
                 }
-            } else if event.id == open_i.id() {
-                open_func();
+            }
+            if event.id == copier_i.id() {
+                // Code de l'ordinateur sans espaces, prêt à coller.
+                let code: String = af_code.chars().filter(|c| !c.is_whitespace()).collect();
+                if let Err(e) = arboard::Clipboard::new().and_then(|mut c| c.set_text(code)) {
+                    log::error!("AF-Remote : copie du code impossible : {}", e);
+                }
+            } else if event.id == infos_i.id() {
+                // Ouvre AF-Remote sur la fenêtre Informations (lien traité par l'interface Flutter).
+                crate::run_me(vec![format!("{}af-infos", crate::get_uri_prefix())]).ok();
             }
         }
 
@@ -320,4 +361,14 @@ fn load_icon_from_asset() -> Option<image::DynamicImage> {
         }
     }
     None
+}
+
+/// Code de l'ordinateur par groupes de trois chiffres (« 257 089 601 »), comme dans la fenêtre d'AF-Remote.
+fn af_code_lisible(id: &str) -> String {
+    let chiffres: Vec<char> = id.chars().collect();
+    chiffres
+        .chunks(3)
+        .map(|g| g.iter().collect::<String>())
+        .collect::<Vec<_>>()
+        .join(" ")
 }

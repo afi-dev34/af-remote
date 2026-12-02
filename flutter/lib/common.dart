@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:flutter_hbb/af/af_poste_gere.dart' show AfPosteGere;
 import 'dart:convert';
 import 'dart:math';
 
@@ -2284,6 +2286,13 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
     return true;
   }
 
+  // AF-Remote : « Informations » depuis le menu de la barre des tâches d'un poste géré.
+  if (args.contains('--af-infos')) {
+    windowOnTop(null);
+    AfPosteGere.infosDemandees.value = true;
+    return true;
+  }
+
   UriLinkType? type;
   String? id;
   String? password;
@@ -2426,6 +2435,8 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
   if (uri.authority.isEmpty &&
       uri.path.split('').every((char) => char == '/')) {
     return [];
+  } else if (uri.authority == 'af-infos') {
+    return ['--af-infos'];
   } else if (uri.authority == "connection" && uri.path.startsWith("/new/")) {
     // For compatibility
     command = '--connect';

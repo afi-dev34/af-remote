@@ -34,6 +34,18 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Poste géré : menu de la barre des tâches (maquette J)
+**Auteur :** Alexandre
+**Fait :** sur un poste géré, le menu de l'icône AF-Remote reprend la maquette J : en-tête « AF-Remote · prêt » avec
+le code par groupes de trois, « Ouvrir AF-Remote », « Copier le code de l'ordinateur », « Informations », puis
+« Géré par AF Informatique » (grisé). Pas d'« Arrêter le service ». « Informations » ouvre AF-Remote par le lien
+`af-remote://af-infos`, qui affiche la fenêtre Informations (aussi quand AF-Remote n'était pas lancé). Poste non
+géré : menu de RustDesk inchangé.
+**Décisions :** réglages lus auprès du service, avec jusqu'à 3 s de nouvelles tentatives à l'ouverture de session
+(le service peut ne pas répondre tout de suite) ; code copié sans espaces. Compilation Rust vérifiée sur le Mac.
+**À suivre :** compiler sur le PC et vérifier le menu (clic droit sur l'icône) ; un changement de « géré » demande
+de relancer l'icône (fait à chaque installation ou mise à jour).
+
 ## 2026-12-02 — Poste géré : version « vitrine » (maquette K, validée)
 **Auteur :** Alexandre
 **Fait :** fenêtre du poste géré redessinée d'après la proposition A choisie par Alexandre : logo AF-Remote en grand
