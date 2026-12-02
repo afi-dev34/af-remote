@@ -34,6 +34,16 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Attente de l'accord côté technicien, photo sur le poste
+**Auteur :** Alexandre
+**Fait :** premier essai réel sur le PC de dev concluant (demande, bulle, avis). Corrections : la photo du technicien
+arrive en image intégrée (`data:image/…`) et s'affiche maintenant (`buildAvatarWidget`). Côté technicien,
+« Mot de passe requis » est remplacé par « En attente de l'accord » (`af/af_attente.dart`) : anneau et compte à
+rebours de 60 s comme sur le poste, « Annuler la demande », lien « Entrer avec le mot de passe du poste ». Si le
+poste refuse (clic ou délai), « Demande refusée » ou « Pas de réponse en 60 s » avec « Redemander » et
+« Sans surveillance » (reconnexion puis mot de passe du poste).
+**À suivre :** mot de passe du poste fourni par AF-Nexus (plus de saisie) ; mode géré posé par l'agent.
+
 ## 2026-12-02 — Fenêtre d'acceptation et bulle côté poste
 **Auteur :** Alexandre
 **Fait :** nouveau `af/af_poste.dart` à la place du gestionnaire de connexions de RustDesk (onglets, panneau de

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hbb/common.dart' show gFFI;
+import 'package:flutter_hbb/common.dart' show gFFI, buildAvatarWidget;
 import 'package:flutter_hbb/main.dart' show hideCmWindow;
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -236,11 +236,8 @@ class _Avatar extends StatelessWidget {
         gradient: const LinearGradient(colors: [Color(0xFF334155), Color(0xFF64748B)]),
         boxShadow: [BoxShadow(color: anneau, spreadRadius: epaisseur)],
       ),
-      child: ClipOval(
-        child: client.avatar.startsWith('http')
-            ? Image.network(client.avatar, fit: BoxFit.cover, errorBuilder: (_, __, ___) => initiales)
-            : initiales,
-      ),
+      // Photo envoyée par l'application du technicien : image intégrée (data:image/…) ou adresse web.
+      child: buildAvatarWidget(avatar: client.avatar, size: taille, fallback: initiales) ?? initiales,
     );
   }
 }

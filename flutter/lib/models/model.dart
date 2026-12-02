@@ -1,3 +1,4 @@
+import '../af/af_attente.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -914,12 +915,19 @@ class FfiModel with ChangeNotifier {
       parent.target?.inputModel.setRelativeMouseMode(false);
     }
 
+    // AF-Remote : refus du poste pendant l'attente de l'accord, expliqué à la charte.
+    if (afRefusPendantAttente(sessionId, dialogManager, text.toString(),
+        redemander: () => reconnect(dialogManager, sessionId, false))) {
+      return;
+    }
     if (type == 're-input-password') {
       wrongPasswordDialog(sessionId, dialogManager, type, title, text);
     } else if (type == 'input-2fa') {
       enter2FaDialog(sessionId, dialogManager);
     } else if (type == 'input-password') {
-      enterPasswordDialog(sessionId, dialogManager);
+      // AF-Remote : attente de l'accord du poste (compte à rebours), le mot de passe reste possible.
+      afAttenteAccord(sessionId, dialogManager,
+          redemander: () => reconnect(dialogManager, sessionId, false));
     } else if (type == 'terminal-admin-login' ||
         type == 'terminal-admin-login-request-approval') {
       enterUserLoginDialog(sessionId, dialogManager, 'terminal-admin-login-tip',
