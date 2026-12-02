@@ -28,6 +28,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 import '../../af/af_style.dart';
+import '../../af/af_compte.dart';
 
 const double _kTabWidth = 240;
 const double _kTabHeight = 40;
@@ -37,7 +38,7 @@ const double _kContentHMargin = 0;
 const double _kContentHSubMargin = _kContentHMargin + 33;
 const double _kCheckBoxLeftMargin = 0;
 const double _kRadioLeftMargin = 0;
-const double _kListViewBottomMargin = 32;
+const double _kListViewBottomMargin = 0;
 const double _kTitleFontSize = 20;
 const double _kContentFontSize = 14;
 const Color _accentColor = MyTheme.accent;
@@ -2383,7 +2384,7 @@ class _AccountState extends State<_Account> {
     return ListView(
       controller: scrollController,
       children: [
-        _Card(title: 'Account', children: [accountAction(), useInfo()]),
+        AfCarteCompte(),
       ],
     ).marginOnly(bottom: _kListViewBottomMargin);
   }
@@ -2778,7 +2779,7 @@ Widget _Card(
       Flexible(
         child: Container(
           width: _kCardFixedWidth,
-          margin: const EdgeInsets.only(left: _kCardLeftMargin, top: 16, right: 24),
+          margin: const EdgeInsets.only(left: _kCardLeftMargin, top: 8, bottom: 8, right: 24),
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
           decoration: afCarte(rayon: 14),
           child: Column(

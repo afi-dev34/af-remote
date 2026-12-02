@@ -13,6 +13,7 @@ import 'package:get/get.dart';
 
 import 'af_journal.dart';
 import 'af_style.dart';
+import 'af_compte.dart';
 
 /// Écran principal AF-Remote : barre d'icônes + tableau de bord (maquette « graphite et vert signal »).
 /// Dessiné de zéro ; seules les données (postes, carnet, compte, connexion) viennent du moteur RustDesk.
@@ -121,7 +122,7 @@ class _AfRail extends StatelessWidget {
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: () => DesktopSettingPage.switch2page(SettingsTabKey.account),
-                child: _Avatar(nom: nom, taille: 40, anneau: connecte),
+                child: AfAvatar(nom: nom, taille: 40, anneau: connecte, photo: gFFI.userModel.avatar.value),
               ),
             );
           }),
@@ -172,41 +173,6 @@ class _BoutonRailState extends State<_BoutonRail> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  final String nom;
-  final double taille;
-  final bool anneau;
-  const _Avatar({required this.nom, required this.taille, this.anneau = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final initiales = afInitiales(nom);
-    return Container(
-      width: taille,
-      height: taille,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF334155), Color(0xFF64748B)],
-        ),
-        boxShadow: anneau
-            ? const [
-                BoxShadow(color: AfCouleurs.rail, spreadRadius: 2),
-                BoxShadow(color: AfCouleurs.signal, spreadRadius: 4),
-              ]
-            : null,
-      ),
-      alignment: Alignment.center,
-      child: initiales.isEmpty
-          ? Icon(Icons.person_rounded, size: taille * 0.5, color: Colors.white70)
-          : Text(initiales,
-              style: afTexte(taille * 0.33, poids: FontWeight.w600, couleur: Colors.white, titre: true)),
     );
   }
 }
@@ -917,7 +883,7 @@ class _PanneauJournalState extends State<_PanneauJournal> {
         final it = j.interventions[i];
         final detail = [_mode(it.mode), if ((it.note ?? '').trim().isNotEmpty) it.note!.trim()].join(' · ');
         return Row(children: [
-          _Avatar(nom: it.technicien ?? '', taille: 32),
+          AfAvatar(nom: it.technicien ?? '', taille: 32),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
