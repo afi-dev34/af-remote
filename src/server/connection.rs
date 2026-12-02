@@ -2659,6 +2659,7 @@ impl Connection {
                 return;
             }
             self.privacy_mode = true;
+            privacy_mode::AF_SORTIE_LOCALE_INTERDITE.store(true, std::sync::atomic::Ordering::SeqCst);
             self.turn_on_privacy(impl_key).await;
         }
     }
@@ -6840,6 +6841,10 @@ impl Default for PortableState {
 
 impl Drop for Connection {
     fn drop(&mut self) {
+        // AF-Remote : fin d'un accès personnel, Ctrl + P redevient possible pour les prochaines sessions
+        if self.af_acces_perso {
+            crate::privacy_mode::AF_SORTIE_LOCALE_INTERDITE.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         self.release_pressed_modifiers();
 

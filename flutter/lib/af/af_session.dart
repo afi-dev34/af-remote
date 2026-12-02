@@ -7,6 +7,7 @@ import 'package:flutter_hbb/models/user_model.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
+import 'package:flutter_hbb/common/shared_state.dart' show PrivacyModeState;
 
 import '../utils/http_service.dart' as http;
 import 'af_compte.dart';
@@ -215,6 +216,7 @@ class AfBlocChrono extends StatelessWidget {
               ),
             ),
           ),
+          AfPastilleEcranMasque(id: id, compacte: true),
         ]);
       }),
     );
@@ -600,3 +602,40 @@ class _CarteChoixState extends State<_CarteChoix> {
     );
   }
 }
+
+/// Côté technicien : l'écran du poste est masqué (mode confidentialité actif). Dans la barre de session (compacte) et
+/// en bas à gauche de l'écran du poste (toujours visible, même barre repliée). Rien quand le mode est coupé.
+class AfPastilleEcranMasque extends StatelessWidget {
+  final String id;
+  final bool compacte;
+  const AfPastilleEcranMasque({super.key, required this.id, this.compacte = false});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<RxString>(tag: PrivacyModeState.tag(id))) return const SizedBox.shrink();
+    return Obx(() {
+      if (PrivacyModeState.find(id).value.isEmpty) return const SizedBox.shrink();
+      final pastille = Tooltip(
+        message: 'Mode confidentialité : la personne devant le poste ne voit pas ce que vous faites.',
+        child: Container(
+          margin: EdgeInsets.only(left: compacte ? 8 : 0),
+          padding: EdgeInsets.symmetric(horizontal: compacte ? 9 : 12, vertical: compacte ? 5 : 8),
+          decoration: BoxDecoration(
+            color: const Color(0xE6151922),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AfCouleurs.signal.withOpacity(0.55)),
+            boxShadow: compacte ? null : const [BoxShadow(color: Color(0x66000000), blurRadius: 12)],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.visibility_off_rounded, size: compacte ? 14 : 16, color: AfCouleurs.signal),
+            const SizedBox(width: 6),
+            Text(compacte ? 'Écran masqué' : 'Écran du poste masqué',
+                style: afTexte(compacte ? 11.5 : 12.5, poids: FontWeight.w700, couleur: AfCouleurs.signalClair)),
+          ]),
+        ),
+      );
+      return compacte ? pastille : Positioned(left: 14, bottom: 14, child: pastille);
+    });
+  }
+}
+

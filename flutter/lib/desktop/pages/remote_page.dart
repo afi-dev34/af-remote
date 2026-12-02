@@ -795,6 +795,8 @@ class _RemotePageState extends State<RemotePage>
                         ])
                       : remoteToolbar(context)),
               _ffi.ffiModel.pi.isSet.isFalse ? emptyOverlay() : Offstage(),
+              // AF-Remote : écran du poste masqué (mode confidentialité), visible même barre repliée
+              AfPastilleEcranMasque(id: widget.id),
             ],
           ),
         ],

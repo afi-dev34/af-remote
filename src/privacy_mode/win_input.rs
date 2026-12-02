@@ -221,7 +221,10 @@ pub extern "system" fn privacy_mode_hook_keyboard(
                     // Check if Ctrl + P is pressed
                     let cltr_down = (GetKeyState(VK_CONTROL) as u16) & (0x8000 as u16) > 0;
                     let key = LOBYTE((*ks).vkCode as _);
-                    if cltr_down && (key == 'p' as u8 || key == 'P' as u8) {
+                    if cltr_down
+                        && (key == 'p' as u8 || key == 'P' as u8)
+                        && !super::AF_SORTIE_LOCALE_INTERDITE.load(std::sync::atomic::Ordering::SeqCst)
+                    {
                         // Ctrl + P is pressed, turn off privacy mode
                         if let Some(Err(e)) = super::turn_off_privacy(
                             super::INVALID_PRIVACY_MODE_CONN_ID,

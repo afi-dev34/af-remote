@@ -34,6 +34,17 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Écran masqué : image en français, Ctrl + P bloqué en télétravail, pastille côté technicien
+**Auteur :** Alexandre
+**Fait :** mode confidentialité essayé en vrai sur le PC de dev (mode 1) : l'écran du poste est couvert, le technicien
+voit toujours le bureau. Image affichée sur le poste remplacée par celle d'AF-Remote en français
+(`af/ecran-masque.png` : « Poste utilisé à distance », logo, coordonnées), intégrée à `WindowInjection.dll` par
+`af/compiler-windows.ps1` (composant reconstruit quand l'image change ; outils Visual Studio 2022). Pendant un accès
+personnel, Ctrl + P ne retire plus le masque (`AF_SORTIE_LOCALE_INTERDITE`) ; il reste possible pour une intervention de
+technicien. Côté technicien : pastille « Écran masqué » dans la barre de session et en bas à gauche de l'écran du poste
+(visible barre repliée). GitHub Actions héritées de RustDesk désactivées sur le dépôt (échecs nocturnes).
+**À suivre :** compiler sur le PC et vérifier l'image, la pastille et le télétravail de bout en bout.
+
 ## 2026-12-02 — Télétravail : accès personnel sur le poste et fenêtre chez le collaborateur (maquettes N et O)
 **Auteur :** Alexandre
 **Fait :** sur le poste (`src/server/connection.rs`) : si `af-teletravail` = Y et qu'un mot de passe arrive, il est

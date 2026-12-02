@@ -42,13 +42,31 @@ Move-Item "$sortie\rustdesk.exe" "$sortie\AF-Remote.exe" -Force
 # Gardés dans C:\dev\af-outils et recopiés à chaque compilation.
 $outils = "$racine\af-outils"
 New-Item -ItemType Directory -Force -Path $outils | Out-Null
-$dll = "$outils\WindowInjection\WindowInjection.dll"
+# Écran affiché pendant le masque : image AF-Remote en français (af/ecran-masque.png), intégrée au composant à la place
+# de l'image anglaise d'origine. Le composant est reconstruit quand l'image change (empreinte dans le chemin).
+$image = "$depot\af\ecran-masque.png"
+$empreinteImage = (Get-FileHash $image -Algorithm SHA256).Hash.Substring(0, 12)
+$dll = "$outils\WindowInjection\$empreinteImage\WindowInjection.dll"
 if (-not (Test-Path $dll)) {
-  Write-Host "Construction de WindowInjection.dll (une seule fois)…"
+  Write-Host "Construction de WindowInjection.dll (image $empreinteImage)…"
   $src = "$outils\RustDeskTempTopMostWindow"
   if (-not (Test-Path $src)) { git clone https://github.com/rustdesk-org/RustDeskTempTopMostWindow $src }
   git -C $src fetch --all
-  git -C $src checkout ecd8d6a139eee76845ea66423fb739af450fda90
+  git -C $src checkout -f ecd8d6a139eee76845ea66423fb739af450fda90
+  # img.cpp : tableau d'octets de l'image (même forme que l'original : g_img et g_imgLen)
+  $octets = [IO.File]::ReadAllBytes($image)
+  $lignes = New-Object System.Text.StringBuilder
+  [void]$lignes.AppendLine('#include "pch.h"')
+  [void]$lignes.AppendLine('#include "./img.h"')
+  [void]$lignes.AppendLine('')
+  [void]$lignes.AppendLine('const unsigned char g_img[] = {')
+  for ($i = 0; $i -lt $octets.Length; $i += 20) {
+    $fin = [Math]::Min($i + 20, $octets.Length) - 1
+    [void]$lignes.AppendLine((($octets[$i..$fin] | ForEach-Object { '0x{0:x2}' -f $_ }) -join ', ') + ',')
+  }
+  [void]$lignes.AppendLine('};')
+  [void]$lignes.AppendLine('const long long g_imgLen = sizeof(g_img);')
+  [IO.File]::WriteAllText("$src\WindowInjection\img.cpp", $lignes.ToString())
   $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
   $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
   if (-not $msbuild) { throw "MSBuild introuvable (Visual Studio Build Tools)." }
