@@ -34,6 +34,41 @@ Copy-Item "$depot\flutter\build\windows\x64\runner\Release" $sortie -Recurse
 # Le programme porte le nom de l'application : l'installateur (--silent-install) attend « AF-Remote.exe »
 # et bloque sur une fenêtre d'erreur invisible si le fichier s'appelle encore « rustdesk.exe ».
 Move-Item "$sortie\rustdesk.exe" "$sortie\AF-Remote.exe" -Force
+
+# Mode confidentialité (écran du poste masqué), comme la version officielle de RustDesk :
+# - WindowInjection.dll (mode 1, sans pilote) : construit une fois depuis rustdesk-org/RustDeskTempTopMostWindow,
+#   au commit utilisé par la CI de RustDesk 1.5.3 ;
+# - pilote d'écran virtuel usbmmidd_v2 (mode 2) : téléchargé une fois.
+# Gardés dans C:\dev\af-outils et recopiés à chaque compilation.
+$outils = "$racine\af-outils"
+New-Item -ItemType Directory -Force -Path $outils | Out-Null
+$dll = "$outils\WindowInjection\WindowInjection.dll"
+if (-not (Test-Path $dll)) {
+  Write-Host "Construction de WindowInjection.dll (une seule fois)…"
+  $src = "$outils\RustDeskTempTopMostWindow"
+  if (-not (Test-Path $src)) { git clone https://github.com/rustdesk-org/RustDeskTempTopMostWindow $src }
+  git -C $src fetch --all
+  git -C $src checkout ecd8d6a139eee76845ea66423fb739af450fda90
+  $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+  $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+  if (-not $msbuild) { throw "MSBuild introuvable (Visual Studio Build Tools)." }
+  & $msbuild "$src\WindowInjection\WindowInjection.vcxproj" -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10
+  if ($LASTEXITCODE -ne 0) { throw "Construction de WindowInjection.dll : échec ($LASTEXITCODE)" }
+  New-Item -ItemType Directory -Force -Path (Split-Path $dll) | Out-Null
+  Copy-Item "$src\WindowInjection\x64\Release\WindowInjection.dll" $dll -Force
+}
+Copy-Item $dll "$sortie\WindowInjection.dll" -Force
+
+$pilote = "$outils\usbmmidd_v2"
+if (-not (Test-Path "$pilote\usbmmidd.inf")) {
+  Write-Host "Téléchargement du pilote d'écran virtuel (une seule fois)…"
+  $zip = "$outils\usbmmidd_v2.zip"
+  Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile $zip
+  Expand-Archive $zip -DestinationPath $outils -Force
+  Remove-Item -Path "$pilote\Win32" -Recurse -ErrorAction SilentlyContinue
+  Remove-Item -Path "$pilote\deviceinstaller64.exe", "$pilote\deviceinstaller.exe", "$pilote\usbmmidd.bat" -ErrorAction SilentlyContinue
+}
+Copy-Item $pilote "$sortie\usbmmidd_v2" -Recurse -Force
 # Numéro propre à AF-Remote : version de RustDesk + nombre de commits (augmente à chaque modification), lu par
 # l'agent AF-Nexus (af-version.txt, recopié à l'installation) pour proposer les mises à jour
 $base = (Select-String -Path "$depot\Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
