@@ -7,13 +7,13 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/models/ab_model.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
-import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 
 import 'af_journal.dart';
 import 'af_style.dart';
 import 'af_compte.dart';
+import 'af_postes.dart';
 
 /// Écran principal AF-Remote : barre d'icônes + tableau de bord (maquette « graphite et vert signal »).
 /// Dessiné de zéro ; seules les données (postes, carnet, compte, connexion) viennent du moteur RustDesk.
@@ -30,13 +30,13 @@ class AfAccueil extends StatefulWidget {
 class _AfAccueilState extends State<AfAccueil> {
   /// 0 : tableau de bord ; 1 : postes et dossiers (listes complètes).
   int _vue = 0;
+  String? _dossier;
 
   void _ouvrirPostes({String? dossier}) {
-    gFFI.peerTabModel.setCurrentTab(PeerTabIndex.ab.index);
-    if (dossier != null) {
-      gFFI.abModel.selectedTags.value = [dossier];
-    }
-    setState(() => _vue = 1);
+    setState(() {
+      _dossier = dossier;
+      _vue = 1;
+    });
   }
 
   @override
@@ -46,7 +46,10 @@ class _AfAccueilState extends State<AfAccueil> {
       children: [
         _AfRail(
           vue: _vue,
-          surVue: (v) => setState(() => _vue = v),
+          surVue: (v) => setState(() {
+            _vue = v;
+            _dossier = null;
+          }),
         ),
         Container(width: 1, color: AfCouleurs.filet),
         Expanded(
@@ -65,7 +68,7 @@ class _AfAccueilState extends State<AfAccueil> {
                 Expanded(
                   child: _vue == 0
                       ? _AfTableau(journal: widget.journal, ouvrirPostes: _ouvrirPostes)
-                      : const ConnectionPage(),
+                      : AfPostes(key: ValueKey(_dossier), dossierInitial: _dossier),
                 ),
               ],
             ),
@@ -697,7 +700,10 @@ class _Dossiers extends StatelessWidget {
           detail: 'ranger des postes',
           couleur: AfCouleurs.discret,
           ajout: true,
-          action: () => ouvrir(),
+          action: () async {
+            final nom = await afCreerDossier(context);
+            if (nom != null) ouvrir(dossier: nom);
+          },
         ),
       ];
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
