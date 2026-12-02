@@ -27,11 +27,23 @@ l'exige la licence.
   rebours de 60 s, droits ; bulle pendant la session (anneau vert = accepté, ambre = sans surveillance) avec
   « Arrêter » ; avis de fin. Poste géré par AF-Nexus (`af-poste-gere` = `Y`) : droits fixés et phrase « sans
   surveillance en secours ». À essayer sur le PC de dev.
-- **Bloquant** : aucun.
-- **Prochaines étapes** : bulle du technicien chez le client ; écran d'ouverture (codes en grand, connexion) ; postes
-  et dossiers ; tri des réglages et accès sans surveillance ; icône du Dock ; compilation Windows ; mode « clé
-  obligatoire » et serveur RustDesk 1.1.16 ; mises à jour par License Vault, signature et notarisation.
-
+- **Validé en vrai (2026-12-02)** : accord, attente avec compte à rebours, « Sans surveillance » remis par AF-Nexus,
+  installation et mises à jour depuis License Vault, fenêtre « vitrine » du poste géré (numéro de poste, sans code),
+  menu de l'icône, mode confidentialité (mode 1) avec l'image AF-Remote en français. Version Windows publiée dans
+  License Vault (télétravail compris).
+- **Codé, essai complet à faire** : télétravail de bout en bout (invitation, mot de passe personnel ou code par e-mail,
+  entrée sans accord, écran masqué, Ctrl + P bloqué, verrouillage à la fin) ; pastille « Écran masqué » côté technicien
+  et fenêtre « mot de passe ou code » (il faut recompiler AF-Remote Mac : `./af/compiler-mac.sh`).
+- **Bloquant** : aucun. GitHub Actions héritées de RustDesk désactivées sur le dépôt (2026-12-02).
+- **Prochaines étapes (reprise du 2026-12-03)** :
+  1. Entraide entre collègues (maquettes M et P) : bloc « Aider un collègue » dans la vitrine quand le poste a l'option
+     (liste des postes du cabinet par nom et collaborateur, sans code, déposée par l'agent) ; demande d'accord chez le
+     collègue avec son nom et son poste ; pas d'écran masqué.
+  2. Distribution Mac : `compiler-mac.sh` avec signature Developer ID, notarisation et archive à déposer ; app
+     « AF-Remote (Mac) » à déclarer dans License Vault (pas de Sparkle dans AF-Remote : pas de mise à jour automatique
+     sans chantier à part) ; lien Mac sur la page de télétravail.
+  3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
+  4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
 ## 2026-12-02 — Écran masqué : image en français, Ctrl + P bloqué en télétravail, pastille côté technicien
