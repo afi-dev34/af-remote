@@ -17,13 +17,32 @@ l'exige la licence.
 - **Marque et serveurs (étape 1)** : nom AF-Remote, identifiant `com.afinformatique.af-remote`, icône, logo, lien
   `af-remote://`, serveur `remote.af-informatique.com` et sa clé écrits dans l'application (module `hbb_common` :
   copie `afi-dev34/hbb_common`, branche `af-remote`), centrale `https://remote.af-informatique.com` par défaut.
+- **Interface AF-Remote (2026-12-02)** : écrans redessinés de zéro en Flutter d'après la maquette « graphite et vert
+  signal » (`flutter/lib/af/`) : tableau de bord (codes, grande barre de connexion, récents, dossiers, temps
+  d'intervention du jour lu sur la centrale), page Compte (photo de profil envoyée à la centrale), réglages et barre
+  d'onglets à la charte, barre de session en pastille avec chronomètre et pause, fenêtre de fin d'intervention
+  (durée comptée, ticket, ce qui a été fait, envoyés à la centrale).
 - **Bloquant** : aucun.
-- **Prochaines étapes** : maquettes (tableau de bord, connexion, dossiers) ; centrale `af-remote-central` (API
-  attendue par le client) ; marque AF-Remote et serveur écrits dans l'application ; essai PC → Mac ; compilation
-  Windows ; mode « clé obligatoire » et mise à jour du serveur RustDesk (1.1.16) ; mises à jour par License Vault,
-  signature et notarisation.
+- **Prochaines étapes** : bulle du technicien chez le client ; écran d'ouverture (codes en grand, connexion) ; postes
+  et dossiers ; tri des réglages et accès sans surveillance ; icône du Dock ; compilation Windows ; mode « clé
+  obligatoire » et serveur RustDesk 1.1.16 ; mises à jour par License Vault, signature et notarisation.
 
 ---
+
+## 2026-12-02 — Barre de session, chronomètre et fin d'intervention
+**Auteur :** Alexandre
+**Fait :** tableau de bord refait de zéro d'après la maquette (`af/af_accueil.dart`, styles `af/af_style.dart`, polices
+Inter et Space Grotesk intégrées) ; journal du jour lu sur la centrale (`af/af_journal.dart`). Réglages : colonne et
+en-têtes de page, cartes, interrupteurs, boutons graphite ; barre d'onglets de 40 px en pastilles. Compte : carte du
+technicien, photo recadrée au carré (256 px) et envoyée à la centrale (`af/af_compte.dart`). Session : la barre de
+RustDesk devient une pastille graphite qui commence par l'avatar, le voyant et le chronomètre (pause possible) et finit
+par « Terminer » (`af/af_session.dart`) ; la fenêtre « Intervention terminée » montre la durée comptée et la plage,
+demande le ticket et ce qui a été fait, puis envoie le tout à la centrale avant de couper.
+**Décisions :** le chrono part quand le poste a accepté (informations du poste reçues), pas pendant l'attente ; le
+temps passé dans la fenêtre de fin compte comme une pause, pour que la durée comptée reste celle affichée au clic ;
+la durée de référence reste celle mesurée par la centrale. Menus de RustDesk gardés (écrans, qualité, clavier,
+discussion…) mais habillés à la charte.
+**À suivre :** bulle chez le client, écran d'ouverture, postes et dossiers, tri des réglages.
 
 ## 2026-12-01 — Étape 1 : un vrai AF-Remote
 **Auteur :** Alexandre

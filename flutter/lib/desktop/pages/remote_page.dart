@@ -1,3 +1,4 @@
+import '../../af/af_session.dart';
 import 'dart:async';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
@@ -653,6 +654,7 @@ class _RemotePageState extends State<RemotePage>
   @override
   Future<void> dispose() async {
     final closeSession = closeSessionOnDispose.remove(widget.id) ?? true;
+    if (closeSession) ChronoSession.oublier(widget.id);
 
     // https://github.com/flutter/flutter/issues/64935
     if (isMacOS) {
