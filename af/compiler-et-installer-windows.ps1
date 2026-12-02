@@ -44,7 +44,8 @@ try {
     Start-Process -FilePath $installe
   }
   Etape "Préparation de la version à publier (License Vault)"
-  $version = (Select-String -Path "C:\dev\af-remote\Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+  # Numéro écrit par compiler-windows.ps1 (« 1.5.3.27951 ») : c'est lui que License Vault et AF-Nexus comparent
+  $version = (Get-Content -LiteralPath "C:\dev\af-remote-windows\af-version.txt" -TotalCount 1).Trim()
   $commit = (git -C C:\dev\af-remote rev-parse --short HEAD).Trim()
   $publication = "C:\dev\af-remote-publication"
   New-Item -ItemType Directory -Force $publication | Out-Null

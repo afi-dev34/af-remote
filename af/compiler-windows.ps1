@@ -34,4 +34,10 @@ Copy-Item "$depot\flutter\build\windows\x64\runner\Release" $sortie -Recurse
 # Le programme porte le nom de l'application : l'installateur (--silent-install) attend « AF-Remote.exe »
 # et bloque sur une fenêtre d'erreur invisible si le fichier s'appelle encore « rustdesk.exe ».
 Move-Item "$sortie\rustdesk.exe" "$sortie\AF-Remote.exe" -Force
+# Numéro propre à AF-Remote : version de RustDesk + nombre de commits (augmente à chaque modification), lu par
+# l'agent AF-Nexus (af-version.txt, recopié à l'installation) pour proposer les mises à jour
+$base = (Select-String -Path "$depot\Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+$version = "$base.$((git -C $depot rev-list --count HEAD).Trim())"
+Set-Content -LiteralPath "$sortie\af-version.txt" -Value $version -Encoding ASCII
+Write-Host "Version AF-Remote : $version"
 Write-Host "Application prête : $sortie"

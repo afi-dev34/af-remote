@@ -34,6 +34,14 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Numéro de version propre à AF-Remote
+**Auteur :** Alexandre
+**Fait :** la compilation Windows écrit `af-version.txt` à côté d'`AF-Remote.exe` : version de RustDesk + nombre de
+commits (« 1.5.3.11690 »), recopié à l'installation (XCOPY du dossier). L'agent AF-Nexus 0.9.5 le remonte ; l'archive et
+la version à indiquer dans License Vault l'utilisent.
+**Décisions :** la version de RustDesk (Cargo.toml, 1.5.3) reste inchangée : elle sert aux échanges entre clients et
+serveurs RustDesk. Le nombre de commits augmente tout seul, rien à penser avant de publier.
+
 ## 2026-12-02 — Archive pour License Vault déposée depuis la session normale
 **Auteur :** Alexandre
 **Fait :** le script du bureau prépare `AF-Remote-<version>-<commit>.zip` (34 Mo) ; le dépôt sur le serveur local se
