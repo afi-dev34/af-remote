@@ -39,10 +39,8 @@ try {
   }
   Write-Host "Service AF-Remote : démarré"
 
-  Etape "Lancement d'AF-Remote"
-  if (-not (Get-Process -Name "AF-Remote" -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 -and $_.MainWindowHandle -ne 0 })) {
-    Start-Process -FilePath $installe
-  }
+  # AF-Remote est relancé ensuite par le raccourci, dans la session normale (pas en administrateur) : un programme
+  # lancé d'ici ferait attendre le raccourci jusqu'à sa fermeture, et le dépôt sur W: ne partirait jamais.
   Etape "Préparation de la version à publier (License Vault)"
   # Numéro écrit par compiler-windows.ps1 (« 1.5.3.27951 ») : c'est lui que License Vault et AF-Nexus comparent
   $version = (Get-Content -LiteralPath "C:\dev\af-remote-windows\af-version.txt" -TotalCount 1).Trim()
