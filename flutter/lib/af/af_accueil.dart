@@ -506,13 +506,18 @@ class _CeMac extends StatelessWidget {
 
 /// Sections pliables du tableau de bord : l'état est gardé dans les options locales (« af-pli-<clé> »).
 final Map<String, RxBool> _plis = {};
-RxBool _pli(String cle) =>
-    _plis.putIfAbsent(cle, () => RxBool(bind.mainGetLocalOption(key: 'af-pli-$cle') == 'Y'));
+/// Pliées par défaut tant que le technicien ne les a pas ouvertes.
+const _pliesParDefaut = {'decouverts'};
+
+RxBool _pli(String cle) => _plis.putIfAbsent(cle, () {
+      final v = bind.mainGetLocalOption(key: 'af-pli-$cle');
+      return RxBool(v == 'Y' || (v.isEmpty && _pliesParDefaut.contains(cle)));
+    });
 
 void _basculerPli(String cle) {
   final p = _pli(cle);
   p.value = !p.value;
-  bind.mainSetLocalOption(key: 'af-pli-$cle', value: p.value ? 'Y' : '');
+  bind.mainSetLocalOption(key: 'af-pli-$cle', value: p.value ? 'Y' : 'N');
 }
 
 /// Contenu d'une section, replié en douceur quand la section est pliée.
