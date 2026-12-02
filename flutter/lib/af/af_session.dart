@@ -286,19 +286,27 @@ class _FenetreFin extends StatefulWidget {
 }
 
 class _FenetreFinState extends State<_FenetreFin> {
-  final _ticket = TextEditingController();
-  final _note = TextEditingController();
+  final _titre = TextEditingController();
+  final _description = TextEditingController();
+  /// 0 : choix (ticket ou pas) ; 1 : saisie du ticket.
+  int _etape = 0;
   bool _envoi = false;
   String? _erreur;
 
   @override
   void dispose() {
-    _ticket.dispose();
-    _note.dispose();
+    _titre.dispose();
+    _description.dispose();
     super.dispose();
   }
 
-  Future<void> _terminer({required bool avecSaisie}) async {
+  /// Envoie la fin à la centrale puis ferme la session. Sans ticket : seulement la pause.
+  /// Avec ticket : titre (champ « ticket ») et description du problème (champ « note »).
+  Future<void> _terminer({required bool avecTicket}) async {
+    if (avecTicket && _titre.text.trim().isEmpty) {
+      setState(() => _erreur = 'Donnez un titre au ticket.');
+      return;
+    }
     setState(() {
       _envoi = true;
       _erreur = null;
@@ -309,8 +317,8 @@ class _FenetreFinState extends State<_FenetreFin> {
       await widget.sortie.envoyer(FinIntervention(
         posteId: widget.id,
         pauseSecondes: pause,
-        ticket: avecSaisie ? _ticket.text : null,
-        note: avecSaisie ? _note.text : null,
+        ticket: avecTicket ? _titre.text : null,
+        note: avecTicket ? _description.text : null,
       ));
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -333,88 +341,154 @@ class _FenetreFinState extends State<_FenetreFin> {
       insetPadding: const EdgeInsets.all(24),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AfCouleurs.bordFort)),
-      child: SizedBox(
-        width: 560,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(26, 24, 18, 18),
-            child: Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: AfCouleurs.signalFond, borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.check_rounded, color: AfCouleurs.signal, size: 24),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Intervention terminée', style: afTexte(22, poids: FontWeight.w700, titre: true)),
-                  const SizedBox(height: 2),
-                  Text(titrePoste, style: afTexte(13, couleur: AfCouleurs.discret)),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        child: SizedBox(
+          width: 580,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 24, 18, 18),
+              child: Row(children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: AfCouleurs.signalFond, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(_etape == 0 ? Icons.check_rounded : Icons.confirmation_number_outlined,
+                      color: AfCouleurs.signal, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_etape == 0 ? 'Intervention terminée' : 'Nouveau ticket',
+                        style: afTexte(22, poids: FontWeight.w700, titre: true)),
+                    const SizedBox(height: 2),
+                    Text(titrePoste, style: afTexte(13, couleur: AfCouleurs.discret)),
+                  ]),
+                ),
+                TextButton(
+                  onPressed: _envoi
+                      ? null
+                      : () => _etape == 0
+                          ? Navigator.of(context).pop(false)
+                          : setState(() {
+                              _etape = 0;
+                              _erreur = null;
+                            }),
+                  style: TextButton.styleFrom(foregroundColor: AfCouleurs.discret),
+                  child: Text(_etape == 0 ? 'Reprendre la session' : 'Retour',
+                      style: afTexte(12.5, poids: FontWeight.w600, couleur: AfCouleurs.discret)),
+                ),
+              ]),
+            ),
+            const Divider(height: 1, color: AfCouleurs.bord),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 20, 26, 22),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                    child: _tuile('Durée comptée',
+                        Text(afDureeLongue(comptee),
+                            style: afTexte(24, poids: FontWeight.w700, titre: true, couleur: AfCouleurs.signal))),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _tuile(
+                        'Plage',
+                        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${_heure(widget.chrono.debut)} → ${_heure(widget.clic)}',
+                              style: afTexte(16, poids: FontWeight.w600, titre: true)),
+                          if (pause > 0)
+                            Text('dont ${afDuree(pause)} en pause', style: afTexte(11.5, couleur: AfCouleurs.discret)),
+                        ])),
+                  ),
                 ]),
-              ),
-              TextButton(
-                onPressed: _envoi ? null : () => Navigator.of(context).pop(false),
-                style: TextButton.styleFrom(foregroundColor: AfCouleurs.discret),
-                child: Text('Reprendre', style: afTexte(12.5, poids: FontWeight.w600, couleur: AfCouleurs.discret)),
-              ),
-            ]),
-          ),
-          const Divider(height: 1, color: AfCouleurs.bord),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(26, 20, 26, 22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(
-                  child: _tuile('Durée comptée',
-                      Text(afDureeLongue(comptee),
-                          style: afTexte(26, poids: FontWeight.w700, titre: true, couleur: AfCouleurs.signal))),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _tuile(
-                      'Plage',
-                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${_heure(widget.chrono.debut)} → ${_heure(widget.clic)}',
-                            style: afTexte(16, poids: FontWeight.w600, titre: true)),
-                        if (pause > 0)
-                          Text('dont ${afDuree(pause)} en pause', style: afTexte(11.5, couleur: AfCouleurs.discret)),
-                      ])),
-                ),
+                const SizedBox(height: 18),
+                if (_etape == 0) ..._choix() else ..._saisie(),
+                if (_erreur != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_erreur!, style: afTexte(12.5, couleur: AfCouleurs.ambre)),
+                  if (_etape == 0 || _envoi == false) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: Text('Fermer la session sans envoyer',
+                            style: afTexte(12.5, poids: FontWeight.w600, couleur: AfCouleurs.discret)),
+                      ),
+                    ),
+                  ],
+                ],
               ]),
-              const SizedBox(height: 16),
-              _libelle('Ticket ou intervention liée'),
-              _champ(_ticket, 'N° de ticket, client…', lignes: 1),
-              const SizedBox(height: 12),
-              _libelle('Ce qui a été fait'),
-              _champ(_note, 'Pilote réinstallé, file d\'impression vidée…', lignes: 3),
-              if (_erreur != null) ...[
-                const SizedBox(height: 10),
-                Text(_erreur!, style: afTexte(12.5, couleur: AfCouleurs.ambre)),
-              ],
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(
-                  child: _bouton(_erreur == null ? 'Plus tard' : 'Fermer sans envoyer', principal: false,
-                      action: _envoi
-                          ? null
-                          : (_erreur == null
-                              ? () => _terminer(avecSaisie: false)
-                              : () => Navigator.of(context).pop(true))),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: _bouton(_envoi ? 'Envoi…' : 'Enregistrer et envoyer au ticket',
-                      principal: true, action: _envoi ? null : () => _terminer(avecSaisie: true)),
-                ),
-              ]),
-            ]),
-          ),
-        ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
+
+  /// Étape 1 : deux cartes, avec ou sans ticket.
+  List<Widget> _choix() => [
+        Text('Cette intervention demande-t-elle un ticket ?',
+            style: afTexte(14, poids: FontWeight.w600, couleur: const Color(0xFFC7CEDA))),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: _CarteChoix(
+                icone: Icons.confirmation_number_outlined,
+                titre: 'Créer un ticket',
+                texte: 'Titre et description du problème, rattachés à cette intervention et à sa durée.',
+                principal: true,
+                action: _envoi
+                    ? null
+                    : () => setState(() {
+                          _etape = 1;
+                          _erreur = null;
+                        }),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _CarteChoix(
+                icone: Icons.check_circle_outline_rounded,
+                titre: _envoi ? 'Fermeture…' : 'Pas de ticket',
+                texte: 'On ferme la session. La durée est quand même enregistrée dans le journal.',
+                action: _envoi ? null : () => _terminer(avecTicket: false),
+              ),
+            ),
+          ]),
+        ),
+      ];
+
+  /// Étape 2 : titre et description du ticket.
+  List<Widget> _saisie() => [
+        _libelle('Titre du ticket'),
+        _champ(_titre, 'Imprimante de l\'accueil hors ligne', lignes: 1),
+        const SizedBox(height: 12),
+        _libelle('Description du problème'),
+        _champ(_description, 'Ce que le client a signalé, ce qui a été constaté et fait…', lignes: 4),
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(
+            child: _bouton('Retour',
+                principal: false,
+                action: _envoi
+                    ? null
+                    : () => setState(() {
+                          _etape = 0;
+                          _erreur = null;
+                        })),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: _bouton(_envoi ? 'Envoi…' : 'Créer le ticket et fermer',
+                principal: true, action: _envoi ? null : () => _terminer(avecTicket: true)),
+          ),
+        ]),
+      ];
 
   Widget _tuile(String titre, Widget valeur) => Container(
         padding: const EdgeInsets.all(14),
@@ -467,4 +541,62 @@ class _FenetreFinState extends State<_FenetreFin> {
           child: Text(libelle),
         ),
       );
+}
+
+/// Grande carte de choix de la fin d'intervention (avec ou sans ticket).
+class _CarteChoix extends StatefulWidget {
+  final IconData icone;
+  final String titre;
+  final String texte;
+  final bool principal;
+  final VoidCallback? action;
+  const _CarteChoix(
+      {required this.icone, required this.titre, required this.texte, this.principal = false, required this.action});
+  @override
+  State<_CarteChoix> createState() => _CarteChoixState();
+}
+
+class _CarteChoixState extends State<_CarteChoix> {
+  bool _survol = false;
+  @override
+  Widget build(BuildContext context) {
+    final accent = widget.principal ? AfCouleurs.signal : AfCouleurs.discret;
+    return MouseRegion(
+      cursor: widget.action == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _survol = true),
+      onExit: (_) => setState(() => _survol = false),
+      child: GestureDetector(
+        onTap: widget.action,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: _survol ? AfCouleurs.carteSurvol : AfCouleurs.fond,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _survol ? accent.withOpacity(0.7) : AfCouleurs.bordFort, width: 1.2),
+            gradient: widget.principal
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AfCouleurs.signal.withOpacity(_survol ? 0.16 : 0.10), AfCouleurs.fond],
+                    stops: const [0, 0.7],
+                  )
+                : null,
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: accent.withOpacity(0.14), borderRadius: BorderRadius.circular(12)),
+              child: Icon(widget.icone, color: accent, size: 21),
+            ),
+            const SizedBox(height: 14),
+            Text(widget.titre, style: afTexte(16, poids: FontWeight.w700, titre: true)),
+            const SizedBox(height: 6),
+            Text(widget.texte, style: afTexte(12.5, couleur: AfCouleurs.discret, interligne: 1.45)),
+          ]),
+        ),
+      ),
+    );
+  }
 }
