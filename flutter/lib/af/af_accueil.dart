@@ -504,20 +504,57 @@ class _CeMac extends StatelessWidget {
 
 // --- Titre de section ---------------------------------------------------------------------------------------------
 
-Widget _titreSection(String titre, {String? detail, Widget? action, IconData? icone, Color couleur = AfCouleurs.signal}) {
+/// Sections pliables du tableau de bord : l'état est gardé dans les options locales (« af-pli-<clé> »).
+final Map<String, RxBool> _plis = {};
+RxBool _pli(String cle) =>
+    _plis.putIfAbsent(cle, () => RxBool(bind.mainGetLocalOption(key: 'af-pli-$cle') == 'Y'));
+
+void _basculerPli(String cle) {
+  final p = _pli(cle);
+  p.value = !p.value;
+  bind.mainSetLocalOption(key: 'af-pli-$cle', value: p.value ? 'Y' : '');
+}
+
+/// Contenu d'une section, replié en douceur quand la section est pliée.
+Widget _repli(String cle, Widget contenu) => Obx(() => AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      alignment: Alignment.topCenter,
+      child: _pli(cle).value ? const SizedBox(width: double.infinity) : contenu,
+    ));
+
+Widget _titreSection(String titre,
+    {String? cle, String? detail, Widget? action, IconData? icone, Color couleur = AfCouleurs.signal}) {
+  final entete = Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+    if (icone != null) ...[
+      Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(color: couleur.withOpacity(0.14), borderRadius: BorderRadius.circular(8)),
+        child: Icon(icone, size: 15, color: couleur),
+      ),
+      const SizedBox(width: 10),
+    ],
+    Text(titre, style: afTexte(17, poids: FontWeight.w600, titre: true)),
+    if (cle != null) ...[
+      const SizedBox(width: 6),
+      Obx(() => AnimatedRotation(
+            turns: _pli(cle).value ? -0.25 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: const Icon(Icons.expand_more_rounded, size: 20, color: AfCouleurs.discret),
+          )),
+    ],
+  ]);
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-      if (icone != null) ...[
-        Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(color: couleur.withOpacity(0.14), borderRadius: BorderRadius.circular(8)),
-          child: Icon(icone, size: 15, color: couleur),
-        ),
-        const SizedBox(width: 10),
-      ],
-      Text(titre, style: afTexte(17, poids: FontWeight.w600, titre: true)),
+      if (cle != null)
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _basculerPli(cle), child: entete),
+        )
+      else
+        entete,
       if (detail != null) ...[
         const SizedBox(width: 12),
         Padding(
@@ -589,6 +626,7 @@ class _DecouvertsState extends State<_Decouverts> {
         final postes = gFFI.lanPeersModel.peers.take(6).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _titreSection('Découverts',
+              cle: 'decouverts',
               icone: Icons.wifi_tethering_rounded,
               couleur: const Color(0xFF7CA3FF),
               detail: postes.isEmpty ? 'sur ce réseau' : 'ordinateurs AF-Remote sur ce réseau',
@@ -602,18 +640,20 @@ class _DecouvertsState extends State<_Decouverts> {
                       Text('Recherche…', style: afTexte(12, couleur: AfCouleurs.discret)),
                     ])
                   : _lien('Rechercher', _chercher)),
-          if (postes.isEmpty)
-            _Vide(
-              icone: Icons.wifi_find_rounded,
-              titre: _recherche ? 'Recherche des ordinateurs du réseau…' : 'Aucun ordinateur trouvé sur ce réseau',
-              texte: 'Seuls les ordinateurs du même réseau local où AF-Remote est ouvert apparaissent ici.',
-            )
-          else
-            _grille(
-              colonnes: 3,
-              ecart: 12,
-              enfants: postes.map((p) => _CartePoste(poste: p, action: () => widget.prendreLaMain(p.id))).toList(),
-            ),
+          _repli(
+              'decouverts',
+              postes.isEmpty
+                  ? _Vide(
+                      icone: Icons.wifi_find_rounded,
+                      titre: _recherche ? 'Recherche des ordinateurs du réseau…' : 'Aucun ordinateur trouvé sur ce réseau',
+                      texte: 'Seuls les ordinateurs du même réseau local où AF-Remote est ouvert apparaissent ici.',
+                    )
+                  : _grille(
+                      colonnes: 3,
+                      ecart: 12,
+                      enfants:
+                          postes.map((p) => _CartePoste(poste: p, action: () => widget.prendreLaMain(p.id))).toList(),
+                    )),
         ]);
       },
     );
@@ -633,19 +673,20 @@ class _Recents extends StatelessWidget {
       builder: (context, _) {
         final postes = gFFI.recentPeersModel.peers.take(6).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _titreSection('Récents', icone: Icons.history_rounded, detail: postes.isEmpty ? null : 'vos dernières prises en main'),
-          if (postes.isEmpty)
-            _Vide(
-              icone: Icons.history_rounded,
-              titre: 'Aucune prise en main pour l’instant',
-              texte: 'Saisissez le code d’un poste ci-dessus : il apparaîtra ici la prochaine fois.',
-            )
-          else
-            _grille(
-              colonnes: 3,
-              ecart: 12,
-              enfants: postes.map((p) => _CartePoste(poste: p, action: () => prendreLaMain(p.id))).toList(),
-            ),
+          _titreSection('Récents', cle: 'recents', icone: Icons.history_rounded, detail: postes.isEmpty ? null : 'vos dernières prises en main'),
+          _repli(
+              'recents',
+              postes.isEmpty
+                  ? _Vide(
+                      icone: Icons.history_rounded,
+                      titre: 'Aucune prise en main pour l’instant',
+                      texte: 'Saisissez le code d’un poste ci-dessus : il apparaîtra ici la prochaine fois.',
+                    )
+                  : _grille(
+                      colonnes: 3,
+                      ecart: 12,
+                      enfants: postes.map((p) => _CartePoste(poste: p, action: () => prendreLaMain(p.id))).toList(),
+                    )),
         ]);
       },
     );
@@ -858,11 +899,12 @@ class _Dossiers extends StatelessWidget {
       ];
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _titreSection('Dossiers',
+            cle: 'dossiers',
             icone: Icons.folder_rounded,
             couleur: AfCouleurs.ambre,
             detail: postes.isEmpty ? null : '${postes.length} poste${postes.length > 1 ? 's' : ''} dans votre carnet',
             action: _lien('Tous les postes', () => ouvrir())),
-        _grille(colonnes: 4, ecart: 12, enfants: tuiles),
+        _repli('dossiers', _grille(colonnes: 4, ecart: 12, enfants: tuiles)),
       ]);
     });
   }
