@@ -34,6 +34,17 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Fenêtre d'un poste géré (maquettes I et J)
+**Auteur :** Alexandre
+**Fait :** `af/af_poste_gere.dart` : quand l'agent AF-Nexus a posé `af-poste-gere` = `Y`, la fenêtre principale devient
+celle du cabinet : « Suivi par AF Informatique », cabinet et poste, code en grand avec « Copier », téléphone et e-mail
+d'AF Informatique, état, dernière intervention (notée par la bulle à chaque fin de session, fichier
+`%APPDATA%\AF-Remote\af-derniere-intervention.json`), règle du contrat selon le mode, « Informations » en lecture seule
+(mode, droits, mot de passe jamais affiché, version, serveur). Réglages relus toutes les 5 s. Poste verrouillé : bouton
+Réglages masqué, « Arrêter le service » retiré du menu de la barre des tâches (`src/tray.rs`).
+**Décisions (Alexandre) :** coordonnées modifiables depuis AF-Nexus ; dernière intervention affichée (transparence).
+**À suivre :** essai sur le PC de dev après compilation et publication de la centrale (agent 0.9.6).
+
 ## 2026-12-02 — Numéro de version propre à AF-Remote
 **Auteur :** Alexandre
 **Fait :** la compilation Windows écrit `af-version.txt` à côté d'`AF-Remote.exe` : version de RustDesk + nombre de

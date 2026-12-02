@@ -64,9 +64,14 @@ fn make_tray() -> hbb_common::ResultType<()> {
     let mut event_loop = EventLoopBuilder::new().build();
 
     let tray_menu = Menu::new();
-    let hide_stop_service = crate::ui_interface::get_builtin_option(
-        keys::OPTION_HIDE_STOP_SERVICE,
-    ) == "Y";
+    // AF-Remote : sur un poste verrouillé par AF-Nexus, pas d'arrêt du service depuis la barre des tâches
+    // (sinon plus de dépannage possible). Réglage posé par l'agent, lu auprès du service.
+    let af_verrouille = crate::ipc::get_options()
+        .get("af-reglages-verrouilles")
+        .map(|v| v == "Y")
+        .unwrap_or(false);
+    let hide_stop_service = af_verrouille
+        || crate::ui_interface::get_builtin_option(keys::OPTION_HIDE_STOP_SERVICE) == "Y";
     // The tray icon is only shown when the service is running, so we don't need to check
     // the `stop-service` option here.
     let quit_i = if !hide_stop_service {

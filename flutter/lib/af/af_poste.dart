@@ -9,6 +9,7 @@ import 'package:flutter_hbb/models/server_model.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'af_poste_gere.dart' show AfDerniereIntervention;
 import 'af_style.dart';
 
 /// Côté poste (maquettes F, F bis, G et C) : la fenêtre du gestionnaire de connexions de RustDesk est remplacée par
@@ -73,6 +74,8 @@ class AfPoste extends ChangeNotifier {
     _avisVu.remove(c.id);
     final parPoste = _arretesParPoste.remove(c.id);
     if (!c.authorized || debut == null) return;
+    // Dernière intervention affichée dans la fenêtre d'AF-Remote du poste (transparence)
+    AfDerniereIntervention.noter(_prenom(c.name), DateTime.now().difference(debut));
     fin = AfFin(
         nom: _prenom(c.name),
         duree: DateTime.now().difference(debut),

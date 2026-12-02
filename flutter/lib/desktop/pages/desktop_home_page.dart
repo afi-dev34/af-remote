@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/af/af_poste_gere.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -63,14 +64,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final isIncomingOnly = bind.isIncomingOnly();
     // AF-Remote : écran principal dessiné de zéro (lib/af), le moteur RustDesk ne fournit que les données
     if (!isIncomingOnly && !bind.isOutgoingOnly()) {
+      // Poste d'un cabinet géré par AF-Nexus : fenêtre simple pour le cabinet (af/af_poste_gere.dart)
+      AfPosteGere.demarrer();
       return _buildBlock(
-          child: AfAccueil(
-        bandeau: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
-        ),
-        journal: SourceJournalCentrale(),
-      ));
+          child: Obx(() => AfPosteGere.gere.value
+              ? const AfAccueilPoste()
+              : AfAccueil(
+                  bandeau: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+                  ),
+                  journal: SourceJournalCentrale(),
+                )));
     }
     return _buildBlock(
         child: Row(
