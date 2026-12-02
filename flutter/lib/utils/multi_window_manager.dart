@@ -231,6 +231,7 @@ class RustDeskMultiWindowManager {
     bool? isRDP,
     bool? isSharedPassword,
     String? connToken,
+    String? afSecours,
   }) async {
     var params = {
       "type": type.index,
@@ -252,6 +253,10 @@ class RustDeskMultiWindowManager {
     }
     if (loginMethod.isNotEmpty) {
       params['loginMethod'] = loginMethod;
+    }
+    // AF-Remote : mot de passe de secours (sans surveillance), remis par AF-Nexus
+    if (afSecours != null && afSecours.isNotEmpty) {
+      params['af_secours'] = afSecours;
     }
     final msg = jsonEncode(params);
 
@@ -278,6 +283,7 @@ class RustDeskMultiWindowManager {
     bool? isSharedPassword,
     String? switchUuid,
     bool? forceRelay,
+    String? afSecours,
   }) async {
     return await newSession(
       WindowType.RemoteDesktop,
@@ -289,6 +295,7 @@ class RustDeskMultiWindowManager {
       forceRelay: forceRelay,
       switchUuid: switchUuid,
       isSharedPassword: isSharedPassword,
+      afSecours: afSecours,
     );
   }
 

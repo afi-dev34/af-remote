@@ -34,6 +34,15 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Mot de passe de secours remis par AF-Nexus
+**Auteur :** Alexandre
+**Fait :** lien `af-remote://connect/<code>?secours=…` : le mot de passe du poste (remis par AF-Nexus au clic sur
+« Prendre la main ») est transmis à la fenêtre de session (`af_secours`, `af/af_secours.dart`) et gardé en mémoire
+seulement ; l'accord est demandé d'abord, et « Sans surveillance » (après 60 s sans réponse ou refus par délai) entre
+avec lui sans rien taper. `?password=…` garde son sens (entrée directe, mode « sans surveillance »). Le lien
+« Entrer avec le mot de passe du poste » pendant l'attente n'apparaît que sans mot de passe de secours.
+**À suivre :** lire `af-reglages-verrouilles` sur le poste (masquer les réglages) ; installation depuis AF-Nexus.
+
 ## 2026-12-02 — Attente de l'accord côté technicien, photo sur le poste
 **Auteur :** Alexandre
 **Fait :** premier essai réel sur le PC de dev concluant (demande, bulle, avis). Corrections : la photo du technicien

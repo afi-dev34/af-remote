@@ -1,3 +1,4 @@
+import '../../af/af_secours.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -90,7 +91,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
           tabController.closeBy(peerId!);
         },
         page: RemotePage(
-          key: ValueKey(peerId),
+          key: ValueKey(AfSecours.noterEt(peerId!, params['af_secours'])),
           id: peerId!,
           sessionId: sessionId == null ? null : SessionID(sessionId),
           tabWindowId: tabWindowId,
@@ -464,7 +465,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
           tabController.closeBy(id);
         },
         page: RemotePage(
-          key: ValueKey(id),
+          key: ValueKey(AfSecours.noterEt(id, args['af_secours'])),
           id: id,
           sessionId: sessionId == null ? null : SessionID(sessionId),
           tabWindowId: tabWindowId,

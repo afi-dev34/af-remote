@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart' show SessionID, CustomAlertDialog, OverlayDialogManager, closeConnection;
 import 'package:flutter_hbb/common/widgets/dialog.dart' show enterPasswordDialog;
 
+import 'package:flutter_hbb/models/platform_model.dart' show bind;
+
 import 'af_poste.dart' show AfPoste;
+import 'af_secours.dart';
 import 'af_style.dart';
 
 /// Côté technicien : pendant que le poste affiche la demande (accord par clic ou mot de passe), RustDesk ouvrait
@@ -14,14 +17,26 @@ import 'af_style.dart';
 DateTime? _debutAttente;
 bool _sansSurveillanceDemande = false;
 
+/// Entrée sans surveillance : avec le mot de passe remis par AF-Nexus s'il y en a un (rien à taper), sinon saisie.
+void _sansSurveillance(SessionID sessionId, OverlayDialogManager dialogManager, String peerId) {
+  _debutAttente = null;
+  final secours = AfSecours.pour(peerId);
+  if (secours == null) {
+    enterPasswordDialog(sessionId, dialogManager);
+    return;
+  }
+  dialogManager.dismissAll();
+  dialogManager.showLoading('Connexion sans surveillance…', onCancel: closeConnection);
+  bind.sessionLogin(sessionId: sessionId, osUsername: '', osPassword: '', password: secours, remember: false);
+}
+
 /// Appelé à la place de la fenêtre « Mot de passe requis ».
 void afAttenteAccord(SessionID sessionId, OverlayDialogManager dialogManager,
-    {required VoidCallback redemander}) {
+    {required VoidCallback redemander, required String peerId}) {
   if (_sansSurveillanceDemande) {
-    // « Sans surveillance » après un refus : on se reconnecte et on entre directement avec le mot de passe du poste.
+    // « Sans surveillance » après un refus : reconnexion, puis entrée directe avec le mot de passe du poste.
     _sansSurveillanceDemande = false;
-    _debutAttente = null;
-    enterPasswordDialog(sessionId, dialogManager);
+    _sansSurveillance(sessionId, dialogManager, peerId);
     return;
   }
   _debutAttente = DateTime.now();
@@ -38,11 +53,10 @@ void afAttenteAccord(SessionID sessionId, OverlayDialogManager dialogManager,
       contentBoxConstraints: const BoxConstraints(minWidth: 400, maxWidth: 400),
       content: _AttenteAccord(
         annuler: annuler,
-        motDePasse: () {
-          _debutAttente = null;
-          enterPasswordDialog(sessionId, dialogManager);
-        },
+        motDePasse: () => _sansSurveillance(sessionId, dialogManager, peerId),
         redemander: redemander,
+        // Avec le mot de passe d'AF-Nexus, l'accord d'abord : « Sans surveillance » seulement après 60 s.
+        entreeImmediate: AfSecours.pour(peerId) == null,
       ),
       onCancel: annuler,
     );
@@ -160,7 +174,8 @@ class _AttenteAccord extends StatefulWidget {
   final VoidCallback annuler;
   final VoidCallback motDePasse;
   final VoidCallback redemander;
-  const _AttenteAccord({required this.annuler, required this.motDePasse, required this.redemander});
+  final bool entreeImmediate;
+  const _AttenteAccord({required this.annuler, required this.motDePasse, required this.redemander, required this.entreeImmediate});
 
   @override
   State<_AttenteAccord> createState() => _AttenteAccordState();
@@ -231,7 +246,9 @@ class _AttenteAccordState extends State<_AttenteAccord> {
       else
         _boutonAf('Annuler la demande', widget.annuler, plein: false),
       const SizedBox(height: 10),
-      if (!expire)
+      if (!expire && !widget.entreeImmediate)
+        const SizedBox(height: 4)
+      else if (!expire)
         TextButton(
           onPressed: widget.motDePasse,
           child: Text('Entrer avec le mot de passe du poste',

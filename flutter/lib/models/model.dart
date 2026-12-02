@@ -927,7 +927,8 @@ class FfiModel with ChangeNotifier {
     } else if (type == 'input-password') {
       // AF-Remote : attente de l'accord du poste (compte à rebours), le mot de passe reste possible.
       afAttenteAccord(sessionId, dialogManager,
-          redemander: () => reconnect(dialogManager, sessionId, false));
+          redemander: () => reconnect(dialogManager, sessionId, false),
+          peerId: parent.target?.id ?? '');
     } else if (type == 'terminal-admin-login' ||
         type == 'terminal-admin-login-request-approval') {
       enterUserLoginDialog(sessionId, dialogManager, 'terminal-admin-login-tip',
