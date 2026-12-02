@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart' show gFFI, showToast, translate;
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'af_style.dart';
 
@@ -140,9 +141,23 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
   String _version = '';
   Timer? _minuteur;
 
+  /// Taille de la fenêtre d'un poste géré : compacte (la fenêtre du technicien est bien plus grande).
+  static const tailleFenetre = Size(780, 600);
+  static bool _fenetreAjustee = false;
+
   @override
   void initState() {
     super.initState();
+    // Une fois par lancement : la personne peut ensuite agrandir si elle le souhaite
+    if (!_fenetreAjustee) {
+      _fenetreAjustee = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        try {
+          await windowManager.setSize(tailleFenetre);
+          await windowManager.center();
+        } catch (_) {}
+      });
+    }
     _relire();
     _minuteur = Timer.periodic(const Duration(seconds: 15), (_) => _relire());
   }
@@ -180,9 +195,15 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
         color: AfCouleurs.fond,
         gradient: RadialGradient(center: Alignment(-0.6, -1.0), radius: 1.2, colors: [Color(0x2122D3A6), Color(0x0022D3A6)]),
       ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(34, 28, 34, 22),
-        child: Obx(() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: LayoutBuilder(builder: (context, contraintes) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(34, 24, 34, 18),
+        child: ConstrainedBox(
+          // Contenu centré verticalement si la fenêtre est plus haute que lui
+          constraints: BoxConstraints(minHeight: contraintes.maxHeight - 42),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Obx(() => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(
                   padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
@@ -231,7 +252,10 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
                 ),
               ]),
             ])),
-      ),
+            ),
+          ),
+        ),
+      )),
     );
   }
 
@@ -278,7 +302,7 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
 
   Widget _carteContact() {
     return Container(
-      width: 210,
+      width: 250,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: afCarte(rayon: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -287,7 +311,11 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
         SelectableText(AfPosteGere.telephone.value.isEmpty ? '—' : AfPosteGere.telephone.value,
             style: afTexte(18, poids: FontWeight.w700, titre: true)),
         const SizedBox(height: 2),
-        SelectableText(AfPosteGere.email.value, style: afTexte(12, couleur: AfCouleurs.discret)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(AfPosteGere.email.value, maxLines: 1, style: afTexte(12, couleur: AfCouleurs.discret)),
+        ),
       ]),
     );
   }
