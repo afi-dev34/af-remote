@@ -88,24 +88,27 @@ fn make_tray() -> hbb_common::ResultType<()> {
     } else {
         None
     };
-    // Poste géré : menu d'AF-Remote (code visible, copier le code, informations), sans « Quitter ».
-    let af_code = if af_gere { af_code_lisible(&crate::ipc::get_id()) } else { String::new() };
+    // Poste géré : menu d'AF-Remote (numéro de poste, informations), sans « Quitter ». Le code AF-Remote n'est jamais
+    // montré sur un poste de parc : la personne donne le numéro de poste, le technicien retrouve le poste dans AF-Nexus.
+    let af_numero = af_options.get("af-poste-numero").cloned().unwrap_or_default();
     let open_i = MenuItem::new(
         if af_gere { "Ouvrir AF-Remote".to_owned() } else { translate("Open".to_owned()) },
         true,
         None,
     );
-    let copier_i = MenuItem::new("Copier le code de l'ordinateur", true, None);
     let infos_i = MenuItem::new("Informations", true, None);
     if af_gere {
-        let entete = MenuItem::new(format!("AF-Remote · prêt   {}", af_code), false, None);
+        let entete = MenuItem::new(
+            if af_numero.is_empty() { "AF-Remote · prêt".to_owned() } else { format!("AF-Remote · poste n° {}", af_numero) },
+            false,
+            None,
+        );
         let pied = MenuItem::new("Géré par AF Informatique", false, None);
         tray_menu
             .append_items(&[
                 &entete,
                 &PredefinedMenuItem::separator(),
                 &open_i,
-                &copier_i,
                 &infos_i,
                 &PredefinedMenuItem::separator(),
                 &pied,
@@ -258,13 +261,7 @@ fn make_tray() -> hbb_common::ResultType<()> {
                     open_func();
                 }
             }
-            if event.id == copier_i.id() {
-                // Code de l'ordinateur sans espaces, prêt à coller.
-                let code: String = af_code.chars().filter(|c| !c.is_whitespace()).collect();
-                if let Err(e) = arboard::Clipboard::new().and_then(|mut c| c.set_text(code)) {
-                    log::error!("AF-Remote : copie du code impossible : {}", e);
-                }
-            } else if event.id == infos_i.id() {
+            if event.id == infos_i.id() {
                 // Ouvre AF-Remote sur la fenêtre Informations (lien traité par l'interface Flutter).
                 crate::run_me(vec![format!("{}af-infos", crate::get_uri_prefix())]).ok();
             }
@@ -361,14 +358,4 @@ fn load_icon_from_asset() -> Option<image::DynamicImage> {
         }
     }
     None
-}
-
-/// Code de l'ordinateur par groupes de trois chiffres (« 257 089 601 »), comme dans la fenêtre d'AF-Remote.
-fn af_code_lisible(id: &str) -> String {
-    let chiffres: Vec<char> = id.chars().collect();
-    chiffres
-        .chunks(3)
-        .map(|g| g.iter().collect::<String>())
-        .collect::<Vec<_>>()
-        .join(" ")
 }

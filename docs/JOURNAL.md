@@ -34,6 +34,16 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Poste de parc : numéro de poste à la place du code (maquette M)
+**Auteur :** Alexandre
+**Fait :** sur un poste géré, la vitrine n'affiche plus le code AF-Remote ni « Copier » : à la place, le numéro de poste
+du cabinet en grand (« POSTE N° 12 », réglage `af-poste-numero` posé par l'agent) et « Cabinet, poste 12 suffit ». Sans
+numéro (centrale antérieure) : « Appelez AF Informatique ». Menu de l'icône : « AF-Remote · poste n° 12 », plus de
+« Copier le code de l'ordinateur ». Compilation Rust vérifiée sur le Mac.
+**Décisions (Alexandre) :** le technicien retrouve le poste dans AF-Nexus par le numéro ; le code reste visible dans
+AF-Nexus seulement.
+**À suivre :** télétravail (code par e-mail ou mot de passe personnel, écran masqué) et entraide entre collègues.
+
 ## 2026-12-02 — Attente de l'accord : à qui s'adresse le technicien
 **Auteur :** Alexandre
 **Fait :** quand AF-Nexus ouvre la prise en main, le lien porte aussi le nom du poste, le cabinet et le collaborateur

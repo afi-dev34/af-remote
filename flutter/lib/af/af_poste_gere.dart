@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hbb/common.dart' show gFFI, showToast, translate;
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 import 'package:window_manager/window_manager.dart';
@@ -20,6 +19,8 @@ class AfPosteGere {
   static final mode = ''.obs;
   static final cabinet = ''.obs;
   static final poste = ''.obs;
+  /// Numéro de poste dans le cabinet (« 12 »), donné au téléphone à la place du code AF-Remote.
+  static final numero = ''.obs;
   static final telephone = ''.obs;
   static final email = ''.obs;
   static final droits = <String, bool>{}.obs;
@@ -44,6 +45,7 @@ class AfPosteGere {
     mode.value = await o('af-mode-acces');
     cabinet.value = await o('af-cabinet');
     poste.value = await o('af-poste');
+    numero.value = await o('af-poste-numero');
     telephone.value = await o('af-contact-telephone');
     email.value = await o('af-contact-email');
     droits.value = {
@@ -196,17 +198,6 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
     });
   }
 
-  /// « 257089601 » → ["257", "089", "601"] (groupes de 3 en partant de la fin, comme on le dicte).
-  static List<String> _groupes(String id) {
-    final brut = id.replaceAll(' ', '');
-    if (!RegExp(r'^\d+$').hasMatch(brut)) return [brut];
-    final g = <String>[];
-    for (var fin = brut.length; fin > 0; fin -= 3) {
-      g.insert(0, brut.substring(fin - 3 < 0 ? 0 : fin - 3, fin));
-    }
-    return g;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Stack(children: [
@@ -281,12 +272,23 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('BESOIN D\'AIDE ?', style: afTexte(12, poids: FontWeight.w600, couleur: AfCouleurs.signalClair, espacement: 0.6)),
       const SizedBox(height: 6),
-      Text('Donnez ce code à votre technicien.', style: afTexte(26, poids: FontWeight.w700, titre: true, interligne: 1.15)),
+      // Poste de parc : le code AF-Remote n'est jamais montré, seulement le numéro de poste du cabinet
+      Obx(() => Text(AfPosteGere.numero.value.isEmpty ? 'Appelez AF Informatique.' : 'Donnez ce numéro de poste à votre technicien.',
+          style: afTexte(26, poids: FontWeight.w700, titre: true, interligne: 1.15))),
       const SizedBox(height: 14),
-      _tuilesCode(),
-      const SizedBox(height: 12),
-      Text('Il vous demandera votre accord avant de voir l\'écran, et vous verrez sa photo pendant toute l\'intervention.',
-          style: afTexte(13, couleur: AfCouleurs.discret, interligne: 1.5)),
+      Obx(() => AfPosteGere.numero.value.isEmpty
+          ? Text('Votre technicien retrouve ce poste dans AF-Nexus : pas de code à lui dicter. Il vous demandera votre accord avant de voir l\'écran.',
+              style: afTexte(13, couleur: AfCouleurs.discret, interligne: 1.5))
+          : Row(children: [
+              _tuileNumero(AfPosteGere.numero.value),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                    '« ${AfPosteGere.cabinet.value.isEmpty ? 'Mon cabinet' : AfPosteGere.cabinet.value}, poste ${AfPosteGere.numero.value} » suffit : '
+                    'il retrouve l\'ordinateur et vous demande votre accord avant de voir l\'écran.',
+                    style: afTexte(13, couleur: AfCouleurs.discret, interligne: 1.5)),
+              ),
+            ])),
       const SizedBox(height: 14),
       _carteContact(),
       const SizedBox(height: 12),
@@ -325,50 +327,23 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
     ]);
   }
 
-  Widget _tuilesCode() {
-    return ListenableBuilder(
-      listenable: gFFI.serverModel,
-      builder: (context, _) {
-        final id = gFFI.serverModel.serverId.text;
-        return Row(children: [
-          for (final g in _groupes(id)) ...[
-            Container(
-              height: 70,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                    colors: [Color(0xFF1A1F2A), Color(0xFF12161E)]),
-                border: Border.all(color: AfCouleurs.bordFort),
-              ),
-              child: Text(g, style: afTexte(33, poids: FontWeight.w700, titre: true, espacement: 2)),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Tooltip(
-            message: 'Copier le code',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: id.replaceAll(' ', '')));
-                showToast(translate('Copied'));
-              },
-              child: Container(
-                width: 48,
-                height: 48,
-                margin: const EdgeInsets.only(left: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xCC151922),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AfCouleurs.bordFort),
-                ),
-                child: const Icon(Icons.copy_rounded, size: 18, color: AfCouleurs.texte),
-              ),
-            ),
-          ),
-        ]);
-      },
+  /// Numéro de poste en grand (maquette M).
+  Widget _tuileNumero(String numero) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 118),
+      height: 84,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: [Color(0xFF1A1F2A), Color(0xFF12161E)]),
+        border: Border.all(color: AfCouleurs.bordFort),
+        boxShadow: [BoxShadow(color: AfCouleurs.signal.withOpacity(0.08), spreadRadius: 4)],
+      ),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text('POSTE N°', style: afTexte(10.5, poids: FontWeight.w700, couleur: AfCouleurs.signalClair, espacement: 0.8)),
+        Text(numero, style: afTexte(40, poids: FontWeight.w700, titre: true, interligne: 1)),
+      ]),
     );
   }
 
