@@ -46,6 +46,9 @@ fenêtre ne se réduit plus 3 s après l'accord et ne se ferme qu'après l'avis 
 (pas de réponse en 60 s ou écran de connexion Windows ; un refus est respecté), réglée dans AF-Nexus et posée par
 l'agent (`af-poste-gere`, droits, mot de passe du poste). Pas de mention « compte vérifié » tant que le poste ne
 peut pas vérifier lui-même l'identité du technicien (nom envoyé par l'application du technicien).
+Sur le PC de dev, raccourci du bureau « AF-Remote - compiler et installer.cmd » : met le dépôt à jour (dev),
+lance `af/compiler-et-installer-windows.ps1` en administrateur (compilation, `--silent-install`, attente du service,
+lancement), journal `C:\dev\af-outils\compiler-et-installer.log`.
 **À suivre :** essai sur le PC de dev ; « Écrire » (discussion) dans la bulle ; vérification de l'identité du
 technicien par une signature de la centrale ; politique posée par l'agent AF-Nexus ; bouton « Sans surveillance »
 côté technicien après 60 s sans réponse.
