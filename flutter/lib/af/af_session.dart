@@ -11,6 +11,7 @@ import 'package:get/get.dart';
 import '../utils/http_service.dart' as http;
 import 'af_compte.dart';
 import 'af_style.dart';
+import 'af_vignettes.dart';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Domaine : chronomètre d'une prise en main
@@ -36,9 +37,21 @@ class ChronoSession {
     return Get.put<ChronoSession>(ChronoSession(DateTime.now()), tag: tag, permanent: true);
   }
 
+  Timer? _capture;
+
+  /// Vignette du poste (dernier écran vu) : 5 s après l'accord, puis toutes les 30 s.
+  void suivreVignette(String id, FFI ffi) {
+    if (_capture != null) return;
+    _capture = Timer(const Duration(seconds: 5), () {
+      afCapturerVignette(id, ffi);
+      _capture = Timer.periodic(const Duration(seconds: 30), (_) => afCapturerVignette(id, ffi));
+    });
+  }
+
   static void oublier(String id) {
     final tag = 'af-chrono-$id';
     if (Get.isRegistered<ChronoSession>(tag: tag)) {
+      Get.find<ChronoSession>(tag: tag)._capture?.cancel();
       Get.find<ChronoSession>(tag: tag)._minuterie?.cancel();
       Get.delete<ChronoSession>(tag: tag, force: true);
     }
@@ -63,6 +76,17 @@ class ChronoSession {
     enPause.value = _pauseDepuis != null;
     secondes.value = compteeSecondes(maintenant);
   }
+}
+
+/// Enregistre la vignette du poste à partir de l'image affichée (sans effet si l'image n'est pas disponible,
+/// par exemple avec le rendu par texture).
+Future<void> afCapturerVignette(String id, FFI ffi, {StockVignettes? stock}) async {
+  try {
+    final image = ffi.imageModel.image;
+    if (image == null) return;
+    final png = await afReduireVignette(image);
+    if (png != null) await (stock ?? VignettesFichiers.instance).enregistrer(id.replaceAll(' ', ''), png);
+  } catch (_) {}
 }
 
 /// « 00:24:37 ».
@@ -131,7 +155,11 @@ class AfBlocChrono extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Le chrono ne part qu'une fois le poste accepté (informations du poste reçues)
-    return Obx(() => ffi.ffiModel.pi.isSet.isTrue ? _bloc(ChronoSession.pour(id)) : _attente());
+    return Obx(() {
+      if (ffi.ffiModel.pi.isSet.isFalse) return _attente();
+      final chrono = ChronoSession.pour(id)..suivreVignette(id, ffi);
+      return _bloc(chrono);
+    });
   }
 
   Widget _attente() => Container(
@@ -226,6 +254,7 @@ Future<void> afTerminerSession(BuildContext context,
     {required String id, required FFI ffi, SortieIntervention? sortie}) async {
   final chrono = ChronoSession.pour(id);
   final clic = DateTime.now();
+  afCapturerVignette(id, ffi);
   final fermer = await showDialog<bool>(
     context: context,
     barrierColor: Colors.black.withOpacity(0.6),

@@ -55,10 +55,12 @@ String afInitiales(String nom) {
   return mots.take(2).map((m) => m[0].toUpperCase()).join();
 }
 
-/// Durée lisible : « 45 s », « 25 min », « 1 h 12 ».
+/// Durée lisible : « 45 s », « 1 min 10 » (moins de 10 min), « 25 min », « 1 h 12 ».
 String afDuree(int secondes) {
   if (secondes < 60) return '$secondes s';
   final minutes = secondes ~/ 60;
+  final reste = secondes % 60;
+  if (minutes < 10 && reste > 0) return '$minutes min ${reste.toString().padLeft(2, '0')}';
   if (minutes < 60) return '$minutes min';
   final h = minutes ~/ 60;
   final m = minutes % 60;

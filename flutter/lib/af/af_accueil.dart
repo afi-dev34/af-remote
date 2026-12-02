@@ -14,6 +14,7 @@ import 'af_journal.dart';
 import 'af_style.dart';
 import 'af_compte.dart';
 import 'af_postes.dart';
+import 'af_vignettes.dart';
 
 /// Écran principal AF-Remote : barre d'icônes + tableau de bord (maquette « graphite et vert signal »).
 /// Dessiné de zéro ; seules les données (postes, carnet, compte, connexion) viennent du moteur RustDesk.
@@ -202,6 +203,9 @@ class _AfTableauState extends State<_AfTableau> {
   void initState() {
     super.initState();
     bind.mainLoadRecentPeers();
+    VignettesFichiers.preparer().then((_) {
+      if (mounted) setState(() {});
+    });
     if (gFFI.userModel.isLogin) {
       gFFI.abModel.pullAb(force: ForcePullAb.listAndCurrent, quiet: true);
     }
@@ -500,10 +504,19 @@ class _CeMac extends StatelessWidget {
 
 // --- Titre de section ---------------------------------------------------------------------------------------------
 
-Widget _titreSection(String titre, {String? detail, Widget? action}) {
+Widget _titreSection(String titre, {String? detail, Widget? action, IconData? icone, Color couleur = AfCouleurs.signal}) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      if (icone != null) ...[
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(color: couleur.withOpacity(0.14), borderRadius: BorderRadius.circular(8)),
+          child: Icon(icone, size: 15, color: couleur),
+        ),
+        const SizedBox(width: 10),
+      ],
       Text(titre, style: afTexte(17, poids: FontWeight.w600, titre: true)),
       if (detail != null) ...[
         const SizedBox(width: 12),
@@ -576,6 +589,8 @@ class _DecouvertsState extends State<_Decouverts> {
         final postes = gFFI.lanPeersModel.peers.take(6).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _titreSection('Découverts',
+              icone: Icons.wifi_tethering_rounded,
+              couleur: const Color(0xFF7CA3FF),
               detail: postes.isEmpty ? 'sur ce réseau' : 'ordinateurs AF-Remote sur ce réseau',
               action: _recherche
                   ? Row(mainAxisSize: MainAxisSize.min, children: [
@@ -618,7 +633,7 @@ class _Recents extends StatelessWidget {
       builder: (context, _) {
         final postes = gFFI.recentPeersModel.peers.take(6).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _titreSection('Récents', detail: postes.isEmpty ? null : 'vos dernières prises en main'),
+          _titreSection('Récents', icone: Icons.history_rounded, detail: postes.isEmpty ? null : 'vos dernières prises en main'),
           if (postes.isEmpty)
             _Vide(
               icone: Icons.history_rounded,
@@ -668,6 +683,7 @@ class _CartePosteState extends State<_CartePoste> {
   Widget build(BuildContext context) {
     final p = widget.poste;
     final systeme = p.platform.isEmpty ? 'Poste' : p.platform;
+    final vignette = VignettesFichiers.instance.lire(p.id);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _survol = true),
@@ -681,19 +697,57 @@ class _CartePosteState extends State<_CartePoste> {
             rayon: 14,
             fond: _survol ? AfCouleurs.carteSurvol : AfCouleurs.carte,
             bord: _survol ? AfCouleurs.signal.withOpacity(0.5) : AfCouleurs.bord,
-          ),
+          ).copyWith(boxShadow: [
+            if (_survol) BoxShadow(color: AfCouleurs.signal.withOpacity(0.12), blurRadius: 24, spreadRadius: 1),
+          ]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(
-              height: 108,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: _teinte(systeme),
+            SizedBox(
+              height: 120,
+              child: Stack(fit: StackFit.expand, children: [
+                if (vignette != null)
+                  AnimatedScale(
+                    scale: _survol ? 1.04 : 1,
+                    duration: const Duration(milliseconds: 220),
+                    child: Image.memory(vignette, fit: BoxFit.cover, gaplessPlayback: true),
+                  )
+                else
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: _teinte(systeme),
+                      ),
+                    ),
+                    child: CustomPaint(
+                      painter: _Trame(),
+                      child: Center(child: Icon(_icone(systeme), size: 40, color: Colors.white.withOpacity(0.34))),
+                    ),
+                  ),
+                // Fondu bas pour détacher la vignette du texte
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.55, 1],
+                      colors: [Color(0x00000000), Color(0x99000000)],
+                    ),
+                  ),
                 ),
-              ),
-              child: Stack(children: [
-                Center(child: Icon(_icone(systeme), size: 42, color: Colors.white.withOpacity(0.32))),
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xB30D0F14), borderRadius: BorderRadius.circular(8)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(_icone(systeme), size: 12, color: AfCouleurs.texte),
+                      const SizedBox(width: 5),
+                      Text(_libelleSysteme(systeme), style: afTexte(10.5, poids: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
                 Positioned(
                   right: 10,
                   top: 10,
@@ -702,10 +756,13 @@ class _CartePosteState extends State<_CartePoste> {
                     duration: const Duration(milliseconds: 160),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                          color: AfCouleurs.signal, borderRadius: BorderRadius.circular(8)),
-                      child: Text('Prendre la main',
-                          style: afTexte(11, poids: FontWeight.w700, couleur: AfCouleurs.surSignal)),
+                      decoration: BoxDecoration(color: AfCouleurs.signal, borderRadius: BorderRadius.circular(8)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('Prendre la main',
+                            style: afTexte(11, poids: FontWeight.w700, couleur: AfCouleurs.surSignal)),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.arrow_forward_rounded, size: 13, color: AfCouleurs.surSignal),
+                      ]),
                     ),
                   ),
                 ),
@@ -736,6 +793,31 @@ class _CartePosteState extends State<_CartePoste> {
       ),
     );
   }
+
+  static String _libelleSysteme(String s) {
+    final b = s.toLowerCase();
+    if (b.contains('windows')) return 'Windows';
+    if (b.contains('mac')) return 'macOS';
+    if (b.contains('linux')) return 'Linux';
+    if (b.contains('android')) return 'Android';
+    return 'Poste';
+  }
+}
+
+/// Trame de points discrète sur les cartes sans vignette.
+class _Trame extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = Colors.white.withOpacity(0.07);
+    for (double x = 8; x < size.width; x += 14) {
+      for (double y = 8; y < size.height; y += 14) {
+        canvas.drawCircle(Offset(x, y), 1, p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 // --- Dossiers -----------------------------------------------------------------------------------------------------
@@ -776,6 +858,8 @@ class _Dossiers extends StatelessWidget {
       ];
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _titreSection('Dossiers',
+            icone: Icons.folder_rounded,
+            couleur: AfCouleurs.ambre,
             detail: postes.isEmpty ? null : '${postes.length} poste${postes.length > 1 ? 's' : ''} dans votre carnet',
             action: _lien('Tous les postes', () => ouvrir())),
         _grille(colonnes: 4, ecart: 12, enfants: tuiles),
@@ -813,6 +897,15 @@ class _TuileDossierState extends State<_TuileDossier> {
             rayon: 14,
             fond: _survol ? AfCouleurs.carteSurvol : AfCouleurs.carte,
             bord: _survol ? widget.couleur.withOpacity(0.5) : AfCouleurs.bord,
+          ).copyWith(
+            gradient: widget.ajout
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [widget.couleur.withOpacity(0.10), AfCouleurs.carte],
+                    stops: const [0, 0.6],
+                  ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
@@ -952,18 +1045,51 @@ class _PanneauJournalState extends State<_PanneauJournal> {
     }
     return ListView.separated(
       itemCount: j.interventions.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, __) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 10),
+        child: Divider(height: 1, color: AfCouleurs.filet),
+      ),
       itemBuilder: (context, i) {
         final it = j.interventions[i];
-        final detail = [_mode(it.mode), if ((it.note ?? '').trim().isNotEmpty) it.note!.trim()].join(' · ');
-        return Row(children: [
-          AfAvatar(nom: it.technicien ?? '', taille: 32),
+        final heure = it.debut == null
+            ? null
+            : '${it.debut!.hour.toString().padLeft(2, '0')}:${it.debut!.minute.toString().padLeft(2, '0')}';
+        final detail = [if (heure != null) heure, _mode(it.mode)].join(' · ');
+        final note = (it.note ?? '').trim();
+        final ticket = (it.ticket ?? '').trim();
+        final vignette = VignettesFichiers.instance.lire(it.posteId);
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: vignette != null
+                ? Image.memory(vignette, width: 46, height: 32, fit: BoxFit.cover, gaplessPlayback: true)
+                : Container(
+                    width: 46,
+                    height: 32,
+                    color: AfCouleurs.filet,
+                    child: const Icon(Icons.desktop_windows_rounded, size: 16, color: AfCouleurs.discret),
+                  ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(it.posteNom ?? afCode(it.posteId),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(13, poids: FontWeight.w600)),
+              const SizedBox(height: 1),
               Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(12, couleur: AfCouleurs.discret)),
+              if (ticket.isNotEmpty || note.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  if (ticket.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(color: AfCouleurs.signalFond, borderRadius: BorderRadius.circular(6)),
+                      child: Text(ticket, style: afTexte(11, poids: FontWeight.w600, couleur: AfCouleurs.signalClair)),
+                    ),
+                  if (note.isNotEmpty)
+                    Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(11.5, couleur: const Color(0xFFC7CEDA))),
+                ]),
+              ],
             ]),
           ),
           const SizedBox(width: 8),

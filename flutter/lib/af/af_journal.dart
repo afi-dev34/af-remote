@@ -12,6 +12,8 @@ class InterventionDuJour {
   final String? technicien;
   final String? mode;
   final String? note;
+  final String? ticket;
+  final DateTime? debut;
   final int? dureeSecondes;
   final bool enCours;
 
@@ -21,6 +23,8 @@ class InterventionDuJour {
         technicien = j['technicien']?['nom'] as String?,
         mode = j['mode'] as String?,
         note = j['note'] as String?,
+        ticket = j['ticket'] as String?,
+        debut = DateTime.tryParse((j['debut'] ?? '').toString())?.toLocal(),
         dureeSecondes = (j['dureeSecondes'] as num?)?.toInt(),
         enCours = j['enCours'] == true;
 }

@@ -10,6 +10,7 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 
 import 'af_style.dart';
+import 'af_vignettes.dart';
 
 /// Écran « Postes et dossiers » : les dossiers à gauche, les postes du dossier choisi à droite.
 /// Les dossiers sont les étiquettes du carnet d'adresses (rangé sur la centrale, par technicien) ;
@@ -46,6 +47,9 @@ class _AfPostesState extends State<AfPostes> {
     super.initState();
     if (gFFI.userModel.isLogin) gFFI.abModel.pullAb(force: ForcePullAb.listAndCurrent, quiet: true);
     bind.mainLoadRecentPeers();
+    VignettesFichiers.preparer().then((_) {
+      if (mounted) setState(() {});
+    });
     _recherche.addListener(() => setState(() {}));
     _minuteur = Timer.periodic(const Duration(seconds: 20), (_) => _demanderEnLigne());
     Future.delayed(const Duration(milliseconds: 800), _demanderEnLigne);
@@ -426,10 +430,16 @@ class _LignePoste extends StatelessWidget {
           color: survol ? AfCouleurs.carteSurvol : Colors.transparent,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
           child: Row(children: [
+            if (VignettesFichiers.instance.lire(p.id) case final vignette?)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(vignette, width: 58, height: 38, fit: BoxFit.cover, gaplessPlayback: true),
+              )
+            else
             Container(
-              width: 38,
+              width: 58,
               height: 38,
-              decoration: BoxDecoration(color: AfCouleurs.filet, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AfCouleurs.filet, borderRadius: BorderRadius.circular(8)),
               child: Icon(
                   p.platform.toLowerCase().contains('mac') ? Icons.laptop_mac_rounded : Icons.desktop_windows_rounded,
                   size: 19,
