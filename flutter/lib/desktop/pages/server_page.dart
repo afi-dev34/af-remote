@@ -16,6 +16,8 @@ import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../af/af_poste.dart';
+import '../../af/af_style.dart';
 import '../../common.dart';
 import '../../common/widgets/chat_page.dart';
 import '../../models/file_model.dart';
@@ -78,7 +80,8 @@ class _DesktopServerPageState extends State<DesktopServerPage>
   }
 
   void onRemoveId(String id) {
-    if (tabController.state.value.tabs.isEmpty) {
+    // AF-Remote : pendant l'avis de fin, c'est AfPoste qui ferme la fenêtre.
+    if (tabController.state.value.tabs.isEmpty && !AfPoste.instance.retenirFenetre) {
       windowManager.close();
     }
   }
@@ -93,9 +96,10 @@ class _DesktopServerPageState extends State<DesktopServerPage>
       ],
       child: Consumer<ServerModel>(
         builder: (context, serverModel, child) {
+          // AF-Remote : demande, bulle et avis de fin à la charte (af/af_poste.dart).
           final body = Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.background,
-            body: ConnectionManager(),
+            backgroundColor: AfCouleurs.carte,
+            body: const AfFenetrePoste(),
           );
           return isLinux
               ? buildVirtualWindowFrame(context, body)

@@ -22,12 +22,33 @@ l'exige la licence.
   d'intervention du jour lu sur la centrale), page Compte (photo de profil envoyée à la centrale), réglages et barre
   d'onglets à la charte, barre de session en pastille avec chronomètre et pause, fenêtre de fin d'intervention
   (durée comptée, ticket, ce qui a été fait, envoyés à la centrale).
+- **Côté poste (2026-12-02)** : la fenêtre de RustDesk qui demande l'accord est remplacée par celle d'AF-Remote
+  (`flutter/lib/af/af_poste.dart`, maquettes F, F bis, G, C) : demande avec photo et nom du technicien, compte à
+  rebours de 60 s, droits ; bulle pendant la session (anneau vert = accepté, ambre = sans surveillance) avec
+  « Arrêter » ; avis de fin. Poste géré par AF-Nexus (`af-poste-gere` = `Y`) : droits fixés et phrase « sans
+  surveillance en secours ». À essayer sur le PC de dev.
 - **Bloquant** : aucun.
 - **Prochaines étapes** : bulle du technicien chez le client ; écran d'ouverture (codes en grand, connexion) ; postes
   et dossiers ; tri des réglages et accès sans surveillance ; icône du Dock ; compilation Windows ; mode « clé
   obligatoire » et serveur RustDesk 1.1.16 ; mises à jour par License Vault, signature et notarisation.
 
 ---
+
+## 2026-12-02 — Fenêtre d'acceptation et bulle côté poste
+**Auteur :** Alexandre
+**Fait :** nouveau `af/af_poste.dart` à la place du gestionnaire de connexions de RustDesk (onglets, panneau de
+droits) : demande de prise en main (photo et nom venus du compte du technicien, anneau de 60 s autour de la photo,
+refus automatique à 0, Échap = Refuser, aucun bouton par défaut), droits cochables ou fixés si le poste est géré par
+AF-Nexus, bulle réduite déplaçable (photo + chronomètre) qui s'ouvre au clic (« Arrêter »), avis « connecté sans
+surveillance » avec « Compris », avis de fin 10 s. `ServerModel` prévient `AfPoste` (arrivée, accord, départ) ; la
+fenêtre ne se réduit plus 3 s après l'accord et ne se ferme qu'après l'avis de fin.
+**Décisions :** politique des cabinets décidée avec Alexandre : « accord d'abord, sans surveillance en secours »
+(pas de réponse en 60 s ou écran de connexion Windows ; un refus est respecté), réglée dans AF-Nexus et posée par
+l'agent (`af-poste-gere`, droits, mot de passe du poste). Pas de mention « compte vérifié » tant que le poste ne
+peut pas vérifier lui-même l'identité du technicien (nom envoyé par l'application du technicien).
+**À suivre :** essai sur le PC de dev ; « Écrire » (discussion) dans la bulle ; vérification de l'identité du
+technicien par une signature de la centrale ; politique posée par l'agent AF-Nexus ; bouton « Sans surveillance »
+côté technicien après 60 s sans réponse.
 
 ## 2026-12-02 — Barre de session, chronomètre et fin d'intervention
 **Auteur :** Alexandre

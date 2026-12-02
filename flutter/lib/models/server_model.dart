@@ -10,6 +10,7 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../af/af_poste.dart';
 import '../common.dart';
 import '../common/formatter/id_formatter.dart';
 import '../desktop/pages/server_page.dart' as desktop;
@@ -535,6 +536,8 @@ class ServerModel with ChangeNotifier {
   void addConnection(Map<String, dynamic> evt) {
     try {
       final client = Client.fromJson(jsonDecode(evt["client"]));
+      AfPoste.instance.arrivee(client,
+          nouvelle: !_clients.any((c) => c.id == client.id));
       if (client.authorized) {
         parent.target?.dialogManager.dismissByTag(getLoginDialogTag(client.id));
         final index = _clients.indexWhere((c) => c.id == client.id);
@@ -588,13 +591,7 @@ class ServerModel with ChangeNotifier {
     Future.delayed(Duration.zero, () async {
       if (!hideCm) windowOnTop(null);
     });
-    // Only do the hidden task when on Desktop.
-    if (client.authorized && isDesktop) {
-      cmHiddenTimer = Timer(const Duration(seconds: 3), () {
-        if (!hideCm) windowManager.minimize();
-        cmHiddenTimer = null;
-      });
-    }
+    // AF-Remote : plus de réduction de la fenêtre 3 s après l'accord, la bulle du technicien reste visible.
     parent.target?.chatModel
         .updateConnIdOfKey(MessageKey(client.peerId, client.id));
   }
@@ -686,6 +683,7 @@ class ServerModel with ChangeNotifier {
 
   void sendLoginResponse(Client client, bool res) async {
     if (res) {
+      AfPoste.instance.acceptee(client);
       bind.cmLoginRes(connId: client.id, res: res);
       if (!client.isFileTransfer && !client.isTerminal) {
         parent.target?.invokeMethod("start_capture");
@@ -710,6 +708,7 @@ class ServerModel with ChangeNotifier {
       if (_clients.any((c) => c.id == id)) {
         final index = _clients.indexWhere((client) => client.id == id);
         if (index >= 0) {
+          if (!_clients[index].disconnected) AfPoste.instance.depart(_clients[index]);
           if (close) {
             _clients.removeAt(index);
             tabController.remove(index);
@@ -720,7 +719,9 @@ class ServerModel with ChangeNotifier {
         parent.target?.dialogManager.dismissByTag(getLoginDialogTag(id));
         parent.target?.invokeMethod("cancel_notification", id);
       }
-      if (desktopType == DesktopType.cm && _clients.isEmpty) {
+      // AF-Remote : la fenêtre reste le temps de l'avis de fin, AfPoste la masque ensuite.
+      if (desktopType == DesktopType.cm && _clients.isEmpty &&
+          !AfPoste.instance.retenirFenetre) {
         hideCmWindow();
       }
       if (isAndroid) androidUpdatekeepScreenOn();
