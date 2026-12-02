@@ -91,7 +91,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
           tabController.closeBy(peerId!);
         },
         page: RemotePage(
-          key: ValueKey(AfSecours.noterEt(peerId!, params['af_secours'])),
+          key: ValueKey(AfSecours.noterEt(AfPresentation.noterEt(peerId!, params['af_presentation']), params['af_secours'])),
           id: peerId!,
           sessionId: sessionId == null ? null : SessionID(sessionId),
           tabWindowId: tabWindowId,
@@ -465,7 +465,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
           tabController.closeBy(id);
         },
         page: RemotePage(
-          key: ValueKey(AfSecours.noterEt(id, args['af_secours'])),
+          key: ValueKey(AfSecours.noterEt(AfPresentation.noterEt(id, args['af_presentation']), args['af_secours'])),
           id: id,
           sessionId: sessionId == null ? null : SessionID(sessionId),
           tabWindowId: tabWindowId,

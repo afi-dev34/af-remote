@@ -34,6 +34,18 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Attente de l'accord : à qui s'adresse le technicien
+**Auteur :** Alexandre
+**Fait :** quand AF-Nexus ouvre la prise en main, le lien porte aussi le nom du poste, le cabinet et le collaborateur
+du poste (`af-remote://connect/<code>?poste=…&cabinet=…&collab=…&fonction=…&tel=…`). AF-Remote les transmet à la
+fenêtre de session (`--af-presentation`, `af_presentation`) et les affiche dans l'attente de l'accord : carte avec les
+initiales, « Marie Dupont · Secrétariat », puis cabinet, poste et téléphone. Sans collaborateur : cabinet et poste.
+Connexion par code saisi : rien de plus. Sur le poste, la fenêtre « vitrine » affiche le nom choisi dans AF-Nexus
+(réglage `af-poste`, sans changement côté AF-Remote).
+**Décisions :** textes limités à 100 caractères, sans caractère de contrôle ; gardés en mémoire de la fenêtre de session
+seulement, comme le mot de passe de secours.
+**À suivre :** compiler AF-Remote sur le Mac du technicien pour l'essayer, après publication de la centrale (migration 16).
+
 ## 2026-12-02 — Poste géré : menu de la barre des tâches (maquette J)
 **Auteur :** Alexandre
 **Fait :** sur un poste géré, le menu de l'icône AF-Remote reprend la maquette J : en-tête « AF-Remote · prêt » avec

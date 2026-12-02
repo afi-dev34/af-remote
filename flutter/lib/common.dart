@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_hbb/af/af_poste_gere.dart' show AfPosteGere;
+import 'package:flutter_hbb/af/af_secours.dart' show AfPresentation;
 import 'dart:convert';
 import 'dart:math';
 
@@ -2299,6 +2300,7 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
   String? switchUuid;
   bool? forceRelay;
   String? afSecours;
+  String? afPresentation;
   var loginMethod = '';
   for (int i = 0; i < args.length; i++) {
     switch (args[i]) {
@@ -2350,6 +2352,10 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
         afSecours = args[i + 1];
         i++;
         break;
+      case '--af-presentation':
+        afPresentation = args[i + 1];
+        i++;
+        break;
       case '--switch_uuid':
         switchUuid = args[i + 1];
         i++;
@@ -2373,7 +2379,8 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
               password: password,
               switchUuid: switchUuid,
               forceRelay: forceRelay,
-              afSecours: afSecours);
+              afSecours: afSecours,
+              afPresentation: afPresentation);
         });
         break;
       case UriLinkType.fileTransfer:
@@ -2560,6 +2567,9 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
     // AF-Remote : « secours » = mot de passe du poste gardé pour « Sans surveillance » (accord demandé d'abord)
     String? secours = param["secours"];
     if (secours != null && password == null) args.addAll(['--af-secours', secours]);
+    // AF-Remote : poste, cabinet et collaborateur (AF-Nexus), affichés pendant l'attente de l'accord
+    final presentation = AfPresentation.depuis(param);
+    if (presentation != null) args.addAll(['--af-presentation', jsonEncode(presentation.versParametres())]);
     String? switch_uuid = param["switch_uuid"];
     if (switch_uuid != null) args.addAll(['--switch_uuid', switch_uuid]);
     if (param["relay"] != null) args.add("--relay");

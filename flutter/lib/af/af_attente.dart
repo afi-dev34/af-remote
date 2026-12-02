@@ -57,6 +57,7 @@ void afAttenteAccord(SessionID sessionId, OverlayDialogManager dialogManager,
         redemander: redemander,
         // Avec le mot de passe d'AF-Nexus, l'accord d'abord : « Sans surveillance » seulement après 60 s.
         entreeImmediate: AfSecours.pour(peerId) == null,
+        presentation: AfPresentation.pour(peerId),
       ),
       onCancel: annuler,
     );
@@ -175,7 +176,10 @@ class _AttenteAccord extends StatefulWidget {
   final VoidCallback motDePasse;
   final VoidCallback redemander;
   final bool entreeImmediate;
-  const _AttenteAccord({required this.annuler, required this.motDePasse, required this.redemander, required this.entreeImmediate});
+  /// Poste, cabinet et collaborateur remis par AF-Nexus (null : connexion par code saisi).
+  final AfPresentation? presentation;
+  const _AttenteAccord(
+      {required this.annuler, required this.motDePasse, required this.redemander, required this.entreeImmediate, this.presentation});
 
   @override
   State<_AttenteAccord> createState() => _AttenteAccordState();
@@ -236,6 +240,10 @@ class _AttenteAccordState extends State<_AttenteAccord> {
         textAlign: TextAlign.center,
         style: afTexte(13, couleur: AfCouleurs.discret, interligne: 1.5),
       ),
+      if (widget.presentation != null) ...[
+        const SizedBox(height: 16),
+        _CartePresentation(widget.presentation!),
+      ],
       const SizedBox(height: 20),
       if (expire)
         Row(children: [
@@ -262,3 +270,46 @@ class _AttenteAccordState extends State<_AttenteAccord> {
     ]);
   }
 }
+
+/// « À qui je m'adresse » : collaborateur du poste (AF-Nexus), cabinet, nom du poste et téléphone.
+class _CartePresentation extends StatelessWidget {
+  final AfPresentation p;
+  const _CartePresentation(this.p);
+
+  @override
+  Widget build(BuildContext context) {
+    final titre = p.titre ?? [p.cabinet, p.poste].whereType<String>().join(' · ');
+    final detail = p.titre == null ? (p.telephone ?? '') : p.detail;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AfCouleurs.carte,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AfCouleurs.bord),
+      ),
+      child: Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: AfCouleurs.signalFond, shape: BoxShape.circle),
+          child: p.collaborateur == null
+              ? const Icon(Icons.desktop_windows_outlined, size: 18, color: AfCouleurs.signal)
+              : Text(p.initiales, style: afTexte(14, poids: FontWeight.w800, couleur: AfCouleurs.signal)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titre, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(14, poids: FontWeight.w700)),
+            if (detail.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: afTexte(12, couleur: AfCouleurs.discret)),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
