@@ -1,5 +1,6 @@
 ﻿# AF-Remote : compiler, installer et lancer sur le PC de dev, en un double-clic, puis préparer l'archive à publier
-# dans License Vault (AF-Remote-<version>-<commit>.zip), déposée sur le serveur local (W:\AF-Remote).
+# dans License Vault (AF-Remote-<version>-<commit>.zip), déposée ensuite sur le serveur local (W:\AF-Remote) par
+# af/deposer-archive-windows.ps1, lancé dans la session normale.
 # Lancé par « AF-Remote - compiler et installer.cmd » (bureau), qui met d'abord ce dépôt à jour (branche dev)
 # et demande les droits d'administrateur (nécessaires à l'installation).
 # Journal : C:\dev\af-outils\compiler-et-installer.log
@@ -54,20 +55,9 @@ try {
   $taille = [math]::Round((Get-Item $zip).Length / 1MB, 1)
   Write-Host "Archive : $zip ($taille Mo)"
   Write-Host "Version à indiquer dans License Vault : $version"
-  # Dépôt sur le serveur local (lecteur W: = \\192.168.1.100\Serveur-AFI), repris depuis le Mac pour License Vault
-  $depot = $null
-  foreach ($d in @("\\192.168.1.100\Serveur-AFI\AF-Remote", "W:\AF-Remote")) {
-    try {
-      New-Item -ItemType Directory -Force $d -ErrorAction Stop | Out-Null
-      Copy-Item -LiteralPath $zip -Destination $d -Force -ErrorAction Stop
-      $depot = $d; break
-    } catch { }
-  }
-  if ($depot) {
-    Write-Host "Déposée sur le serveur : $depot (Mac : smb://192.168.1.100/Serveur-AFI/AF-Remote)" -ForegroundColor Green
-  } else {
-    Write-Host "Serveur local injoignable : l'archive reste dans $publication" -ForegroundColor Yellow
-  }
+  # Le dépôt sur le serveur local (lecteur W:) se fait ensuite depuis la session normale : en administrateur,
+  # Windows ne voit ni le lecteur W: ni l'identifiant du partage (af/deposer-archive-windows.ps1).
+  Set-Content -LiteralPath "$outils\derniere-archive.txt" -Value $zip -Encoding UTF8
 
   $ok = $true
 } catch {
@@ -83,4 +73,5 @@ if ($ok) {
   Write-Host "AF-Remote est à jour : $(git -C C:\dev\af-remote log --oneline -1)" -ForegroundColor Green
   Write-Host "Essai : depuis le Mac, connectez-vous à ce poste pour voir la demande, puis la bulle."
 }
-Read-Host "Entrée pour fermer"
+# Fenêtre gardée seulement en cas d'échec ; sinon le dépôt sur le serveur suit dans la fenêtre normale
+if (-not $ok) { Read-Host "Entrée pour fermer" }

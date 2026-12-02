@@ -34,6 +34,14 @@ l'exige la licence.
 
 ---
 
+## 2026-12-02 — Archive pour License Vault déposée depuis la session normale
+**Auteur :** Alexandre
+**Fait :** le script du bureau prépare `AF-Remote-<version>-<commit>.zip` (34 Mo) ; le dépôt sur le serveur local se
+fait ensuite hors administrateur (`af/deposer-archive-windows.ps1`, lancé par le raccourci après la partie
+administrateur).
+**Décisions :** en administrateur, Windows ne voit ni le lecteur W: ni l'identifiant du partage (accès invité refusé,
+à juste titre) : on ne contourne pas, on dépose depuis la session de l'utilisateur.
+
 ## 2026-12-02 — Mot de passe de secours remis par AF-Nexus
 **Auteur :** Alexandre
 **Fait :** lien `af-remote://connect/<code>?secours=…` : le mot de passe du poste (remis par AF-Nexus au clic sur
