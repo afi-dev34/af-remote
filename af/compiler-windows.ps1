@@ -90,13 +90,13 @@ if (-not (Test-Path "$pilote\usbmmidd.inf")) {
   Remove-Item -Path "$pilote\deviceinstaller64.exe", "$pilote\deviceinstaller.exe", "$pilote\usbmmidd.bat" -ErrorAction SilentlyContinue
 }
 Copy-Item $pilote "$sortie\usbmmidd_v2" -Recurse -Force
-# Version d'AF-Remote (af/version.env, commune avec le Mac : « 1.0.1 », build « 1 »), lue par l'agent AF-Nexus
+# Version d'AF-Remote Windows (af/version.env : VERSION_WINDOWS, suite de 1.5.3.11700), lue par l'agent AF-Nexus
 # (af-version.txt, recopié à l'installation) pour proposer les mises à jour. Passer à la suivante sur le Mac avant
-# chaque publication : ./af/version.sh suivante
+# chaque publication : ./af/version.sh suivante windows
 $reglages = @{}
-Get-Content "$depot\af\version.env" | Where-Object { $_ -match '^(VERSION|BUILD)=(.+)$' } | ForEach-Object { $reglages[$Matches[1]] = $Matches[2].Trim() }
-$version = $reglages['VERSION']
+Get-Content "$depot\af\version.env" | Where-Object { $_ -match '^(VERSION_WINDOWS|BUILD_WINDOWS)=(.+)$' } | ForEach-Object { $reglages[$Matches[1]] = $Matches[2].Trim() }
+$version = $reglages['VERSION_WINDOWS']
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "af/version.env : version illisible ($version)." }
 Set-Content -LiteralPath "$sortie\af-version.txt" -Value $version -Encoding ASCII
-Write-Host "Version AF-Remote : $version ($($reglages['BUILD'])) — à déclarer telle quelle dans License Vault"
+Write-Host "Version AF-Remote : $version ($($reglages['BUILD_WINDOWS'])) — à déclarer telle quelle dans License Vault"
 Write-Host "Application prête : $sortie"

@@ -41,18 +41,20 @@ l'exige la licence.
   1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
   2. Distribution Mac : `./af/compiler-mac.sh --archive` fait tout (signature Developer ID, notarisation avec le
      compte Apple de Xcode, .zip et .dmg sur le Bureau) ; dépôt dans License Vault (« AF-Remote (Mac) »). Première
-     version 1.5.3 (11700) notarisée le 2026-12-03 ; puis lien Mac sur la page de télétravail.
+     version 1.0.1 (1) notarisée le 2026-12-03 ; puis lien Mac sur la page de télétravail. Windows : prochaine
+     version 1.5.4.
   3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
-## 2026-12-03 — Numérotation propre à AF-Remote : 1.0.1 (1)
+## 2026-12-03 — Versions par plateforme : Mac 1.0.1 (1), Windows 1.5.4
 **Auteur :** Alexandre
-**Fait :** `af/version.env` (VERSION et BUILD), commun au Mac et à Windows, lu par `compiler-mac.sh`
-(CFBundleShortVersionString / CFBundleVersion) et `compiler-windows.ps1` (`af-version.txt`). `./af/version.sh suivante`
-avant chaque publication : 1.0.1 (1) → 1.0.2 (2) … 1.0.9 (9) → 1.1.0 (10), le build augmente de 1 (comme License Vault).
-**Décisions :** fin de « version de RustDesk + nombre de commits » (1.5.3.11700), illisible. La centrale range les
-anciens numéros 1.5.3.<n> avant 1.0.1 pour que les postes déjà installés soient mis à jour.
+**Fait :** `af/version.env` : VERSION_MAC / BUILD_MAC (lus par `compiler-mac.sh` pour CFBundleShortVersionString et
+CFBundleVersion) et VERSION_WINDOWS / BUILD_WINDOWS (lus par `compiler-windows.ps1` pour `af-version.txt`). Avant chaque
+publication : `./af/version.sh suivante mac|windows` (1.0.9 → 1.1.0, build +1, comme License Vault). AF-Remote Mac
+1.0.1 (1) compilé, notarisé, .zip et .dmg sur le Bureau, à déposer dans License Vault (« AF-Remote (Mac) »).
+**Décisions :** fin de « version de RustDesk + nombre de commits » ; Windows continue depuis 1.5.3.11700 (déjà publiée)
+avec 1.5.4, ce qui reste plus récent pour les postes installés ; le Mac, jamais publié, démarre à 1.0.1.
 
 ## 2026-12-03 — Mac : menu en français, archive Xcode, mises à jour Sparkle
 **Auteur :** Alexandre
