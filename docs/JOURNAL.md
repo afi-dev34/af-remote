@@ -40,7 +40,8 @@ l'exige la licence.
 - **Prochaines étapes** :
   1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
   2. Distribution Mac : `./af/compiler-mac.sh --archive` fait tout (signature Developer ID, notarisation avec le
-     compte Apple de Xcode, .zip et .dmg sur le Bureau) ; dépôt dans License Vault (« AF-Remote (Mac) »). Première
+     compte Apple de Xcode, AF-Remote.app notarisée sur le Bureau) ; dépôt de l'app dans License Vault
+     (« AF-Remote (Mac) »), qui fait le DMG personnalisé, le ZIP et la signature Sparkle. Première
      version 1.0.1 (1) notarisée le 2026-12-03 ; puis lien Mac sur la page de télétravail. Windows : prochaine
      version 1.5.4.
   3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
@@ -52,7 +53,8 @@ l'exige la licence.
 **Fait :** `af/version.env` : VERSION_MAC / BUILD_MAC (lus par `compiler-mac.sh` pour CFBundleShortVersionString et
 CFBundleVersion) et VERSION_WINDOWS / BUILD_WINDOWS (lus par `compiler-windows.ps1` pour `af-version.txt`). Avant chaque
 publication : `./af/version.sh suivante mac|windows` (1.0.9 → 1.1.0, build +1, comme License Vault). AF-Remote Mac
-1.0.1 (1) compilé, notarisé, .zip et .dmg sur le Bureau, à déposer dans License Vault (« AF-Remote (Mac) »).
+1.0.1 (1) compilé et notarisé ; `AF-Remote.app` sur le Bureau, à déposer dans License Vault (« AF-Remote (Mac) »), qui
+fabrique lui-même le DMG personnalisé, le ZIP et la signature Sparkle (le script ne fait plus ni DMG ni ZIP).
 **Décisions :** fin de « version de RustDesk + nombre de commits » ; Windows continue depuis 1.5.3.11700 (déjà publiée)
 avec 1.5.4, ce qui reste plus récent pour les postes installés ; le Mac, jamais publié, démarre à 1.0.1.
 
