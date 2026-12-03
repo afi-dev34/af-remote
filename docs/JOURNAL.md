@@ -39,12 +39,26 @@ l'exige la licence.
   « Demande d'un collègue » chez le collègue). Il faut la centrale avec la migration 19 et une compilation Windows.
 - **Prochaines étapes** :
   1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
-  2. Distribution Mac : `compiler-mac.sh` avec signature Developer ID, notarisation et archive à déposer ; app
-     « AF-Remote (Mac) » à déclarer dans License Vault (pas de Sparkle dans AF-Remote : pas de mise à jour automatique
-     sans chantier à part) ; lien Mac sur la page de télétravail.
+  2. Distribution Mac : `./af/compiler-mac.sh --archive` puis, dans l'Organizer de Xcode, « Distribute App » →
+     « Direct Distribution » (notarisation) et dépôt dans License Vault (« AF-Remote (Mac) », déclarée). Première
+     version à publier, puis lien Mac sur la page de télétravail.
   3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
+
+## 2026-12-03 — Mac : menu en français, archive Xcode, mises à jour Sparkle
+**Auteur :** Alexandre
+**Fait :** menu de l'application Mac traduit (`MainMenu.xib`), langue de l'application et du projet en français
+(`CFBundleDevelopmentRegion`, `CFBundleLocalizations`, `developmentRegion`). `af/compiler-mac.sh --archive` : signature
+Developer ID horodatée, version 1.5.3 et numéro = nombre de commits (comme sous Windows), archive au format Xcode rangée
+dans `~/Library/Developer/Xcode/Archives` et ouverte dans l'Organizer (notarisation par « Direct Distribution »).
+Sparkle 2 (CocoaPods, `Podfile`) : appcast `af-remote` de License Vault et clé publique dans `Info.plist`, démarré dans
+`AppDelegate` seulement pour le lancement simple (pas pour le service ni les fenêtres lancées avec des arguments),
+vérification automatique et première vérification 3 s après le lancement ; menu « Rechercher des mises à jour… ». Les
+programmes internes de Sparkle sont signés un par un avant le framework.
+**Décisions :** archive construite par le script plutôt que « Product → Archive » dans Xcode : la compilation passe par
+Rust et par des correctifs Flutter temporaires que Xcode seul ne refait pas.
+**À suivre :** première distribution, puis essai d'une mise à jour par Sparkle avec la version suivante.
 
 ## 2026-12-03 — Entraide entre collègues
 **Auteur :** Alexandre

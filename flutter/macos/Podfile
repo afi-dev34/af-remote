@@ -31,6 +31,8 @@ target 'Runner' do
   use_modular_headers!
 
   flutter_install_all_macos_pods File.dirname(File.realpath(__FILE__))
+  # Mises à jour de l'application Mac depuis License Vault (appcast « af-remote »)
+  pod 'Sparkle', '~> 2.6'
 end
 
 post_install do |installer|
