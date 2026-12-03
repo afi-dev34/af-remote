@@ -67,9 +67,10 @@ codesign --verify --deep --strict "$APP"
 echo "Application prête : $APP (version $BASE, numéro $NUMERO)"
 
 if [ "$ARCHIVE" = 1 ]; then
-  # Archive au format de Xcode : l'Organizer la montre avec les autres et se charge de la notarisation
-  QUAND=$(date +'%d-%m-%Y %H.%M')
-  XCARCHIVE="$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)/AF-Remote $QUAND.xcarchive"
+  # Archive au format de Xcode, dans un dossier temporaire : elle ne sert qu'à la notarisation par xcodebuild
+  # (rangée dans les archives de Xcode, l'Organizer l'afficherait avec l'erreur « failed to locate app »)
+  TRAVAIL="$(mktemp -d)"
+  XCARCHIVE="$TRAVAIL/AF-Remote.xcarchive"
   mkdir -p "$XCARCHIVE/Products/Applications" "$XCARCHIVE/dSYMs"
   ditto "$APP" "$XCARCHIVE/Products/Applications/AF-Remote.app"
   P="$XCARCHIVE/Info.plist"
@@ -90,8 +91,7 @@ if [ "$ARCHIVE" = 1 ]; then
     "$P" >/dev/null
   echo "Archive Xcode : $XCARCHIVE"
 
-  # Notarisation par Xcode (l'Organizer ne montre pas une archive qu'il n'a pas construite lui-même)
-  TRAVAIL="$(mktemp -d)"
+  # Notarisation avec le compte Apple de Xcode (comme « Direct Distribution »)
   cat > "$TRAVAIL/options.plist" <<FIN
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
