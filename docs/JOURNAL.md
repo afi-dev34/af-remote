@@ -6,46 +6,36 @@ l'exige la licence.
 
 ## État actuel
 
-- **Base** : RustDesk 1.5.3 (branche `main` = version d'origine, sans modification).
-- **Dépôts** : ce dépôt (client Mac et Windows, public) ; `af-remote-central` (centrale : comptes des techniciens,
-  carnet d'adresses, journal des prises en main, privé) ; serveurs de mise en relation et de relais sur le serveur
-  AF Informatique.
-- **Branches** : `upstream` = RustDesk d'origine ; on travaille sur `dev`, `main` est publiée sur demande.
-- **Validé en vrai (2026-12-01)** : prise en main du PC de dev depuis le Mac par les serveurs d'AF Informatique,
-  y compris l'écran de connexion Windows après déconnexion et après redémarrage.
-- **Compilation Mac** : `af/compiler-mac.sh` (macOS 15.6 minimum, Apple Silicon) → `AF-Remote.app`.
-- **Marque et serveurs (étape 1)** : nom AF-Remote, identifiant `com.afinformatique.af-remote`, icône, logo, lien
-  `af-remote://`, serveur `remote.af-informatique.com` et sa clé écrits dans l'application (module `hbb_common` :
-  copie `afi-dev34/hbb_common`, branche `af-remote`), centrale `https://remote.af-informatique.com` par défaut.
-- **Interface AF-Remote (2026-12-02)** : écrans redessinés de zéro en Flutter d'après la maquette « graphite et vert
-  signal » (`flutter/lib/af/`) : tableau de bord (codes, grande barre de connexion, récents, dossiers, temps
-  d'intervention du jour lu sur la centrale), page Compte (photo de profil envoyée à la centrale), réglages et barre
-  d'onglets à la charte, barre de session en pastille avec chronomètre et pause, fenêtre de fin d'intervention
-  (durée comptée, ticket, ce qui a été fait, envoyés à la centrale).
-- **Côté poste (2026-12-02)** : la fenêtre de RustDesk qui demande l'accord est remplacée par celle d'AF-Remote
-  (`flutter/lib/af/af_poste.dart`, maquettes F, F bis, G, C) : demande avec photo et nom du technicien, compte à
-  rebours de 60 s, droits ; bulle pendant la session (anneau vert = accepté, ambre = sans surveillance) avec
-  « Arrêter » ; avis de fin. Poste géré par AF-Nexus (`af-poste-gere` = `Y`) : droits fixés et phrase « sans
-  surveillance en secours ». À essayer sur le PC de dev.
-- **Validé en vrai (2026-12-02)** : accord, attente avec compte à rebours, « Sans surveillance » remis par AF-Nexus,
-  installation et mises à jour depuis License Vault, fenêtre « vitrine » du poste géré (numéro de poste, sans code),
-  menu de l'icône, mode confidentialité (mode 1) avec l'image AF-Remote en français. Version Windows publiée dans
-  License Vault (télétravail compris).
-- **Codé, essai complet à faire** : télétravail de bout en bout (invitation, mot de passe personnel ou code par e-mail,
-  entrée sans accord, écran masqué, Ctrl + P bloqué, verrouillage à la fin) ; pastille « Écran masqué » côté technicien
-  et fenêtre « mot de passe ou code » (il faut recompiler AF-Remote Mac : `./af/compiler-mac.sh`).
-- **Bloquant** : aucun. GitHub Actions héritées de RustDesk désactivées sur le dépôt (2026-12-02).
-- **Codé sur `dev` (2026-12-03), à essayer** : entraide entre collègues (bloc « Aider un collègue » dans la vitrine,
-  « Demande d'un collègue » chez le collègue). Il faut la centrale avec la migration 19 et une compilation Windows.
+- **Base** : RustDesk 1.5.3. Dépôts : ce dépôt (client Mac et Windows, public), `af-remote-central` (comptes des
+  techniciens, journal des prises en main) ; serveurs de mise en relation et de relais sur le serveur AF Informatique.
+- **Branches** : `upstream` = RustDesk d'origine ; on travaille sur `dev`, `main` est publiée sur demande (à jour le
+  2026-12-03 au soir).
+- **Versions** (`af/version.env`, une par plateforme ; `./af/version.sh suivante mac|windows` avant chaque
+  publication, 1.0.9 → 1.1.0) :
+  - **Mac 1.0.4 (4)** : publiée dans License Vault, notarisée, mises à jour par Sparkle (appcast `af-remote`).
+  - **Windows 1.5.6** publiée ; **1.5.7 (4)** prête à compiler (signaux du journal des accès côté poste).
+- **Compilation** :
+  - Mac : `./af/compiler-mac.sh --archive` (Developer ID, notarisation avec le compte Apple de Xcode,
+    `AF-Remote.app` sur le Bureau ; License Vault fait le DMG, le ZIP et Sparkle) ;
+  - Windows : `af/compiler-windows.ps1` sur le PC de dev (publication) ; essais rapides : `af/essai-windows.ps1`
+    (mode développement avec rechargement à chaud) et `-Poste` (compilation rapide qui remplace l'AF-Remote installé).
+- **Validé en vrai** : prise en main par les serveurs d'AF Informatique (écran de connexion compris), accord avec
+  compte à rebours, sans surveillance en secours, vitrine du poste géré (numéro de poste, sans code), menu de l'icône,
+  écran masqué en français, installation et mises à jour depuis License Vault, **télétravail de bout en bout**
+  (mot de passe personnel, écran masqué, verrouillage à la fin).
+- **Codé et publié, à essayer en vrai** : entraide entre collègues (liste filtrée par Nexus : postes visibles,
+  postes protégés ; « Demande d'un collègue » sur le poste aidé), journal des accès (signaux du poste, Windows 1.5.7),
+  outils de session réduits (caméra, terminal et tunnel refusés par le poste), pas de ticket sans compte technicien,
+  nom du collaborateur et « Accès personnel » sur le poste, mode confidentialité jamais repris d'une session à l'autre.
+- **Bloquant** : la **signature Windows** (certificat en cours d'obtention). Smart App Control (Windows 11 récent)
+  bloque AF-Remote non signé (`window_manager_plugin.dll`) : constaté sur le PC Falcon le 2026-12-03 ; indispensable
+  avant d'installer chez des clients.
 - **Prochaines étapes** :
-  1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
-  2. Distribution Mac : `./af/compiler-mac.sh --archive` fait tout (signature Developer ID, notarisation avec le
-     compte Apple de Xcode, AF-Remote.app notarisée sur le Bureau) ; dépôt de l'app dans License Vault
-     (« AF-Remote (Mac) »), qui fait le DMG personnalisé, le ZIP et la signature Sparkle. Première
-     version 1.0.1 (1) notarisée le 2026-12-03 ; puis lien Mac sur la page de télétravail. Windows : prochaine
-     version 1.5.4.
-  3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
-  4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
+  1. Compiler et publier Windows 1.5.7, puis essai de l'entraide entre le PC de dev et un second PC du même cabinet.
+  2. Signature Windows dès réception du certificat (dans `compiler-windows.ps1`), et vérification de la signature
+     par l'agent avant installation.
+  3. Échecs de connexion dans le journal des accès (signalés par le poste) ; export CSV du journal.
+
 ---
 
 ## 2026-12-03 — Journal des accès : le poste signale télétravail et entraide
