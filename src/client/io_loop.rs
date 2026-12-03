@@ -162,6 +162,12 @@ impl<T: InvokeUiSession> Remote<T> {
     }
 
     pub async fn io_loop(&mut self, key: &str, token: &str, round: u32) {
+        // AF-Remote : chaque session repart sans mode confidentialité mémorisé (un accès personnel masque l'écran du
+        // poste ; la prise en main suivante du technicien ne doit ni le redemander ni afficher « Écran masqué »).
+        // Seul le poste le déclenche (télétravail), ou le technicien à la main pendant la session.
+        if self.handler.load_config().privacy_mode.v {
+            self.update_privacy_mode(String::new(), false);
+        }
         #[cfg(target_os = "windows")]
         let _file_clip_context_holder = {
             // `is_port_forward()` will not reach here, but we still check it for clarity.
@@ -1500,6 +1506,7 @@ impl<T: InvokeUiSession> Remote<T> {
         }
     }
 
+    #[allow(dead_code)] // AF-Remote : plus appelée (voir io_loop)
     async fn send_toggle_privacy_mode_msg(&self, peer: &mut Stream) {
         if self.handler.is_view_camera() {
             return;
@@ -1702,7 +1709,7 @@ impl<T: InvokeUiSession> Remote<T> {
                         self.handler.close_success();
                         self.handler.adapt_size();
                         self.send_toggle_virtual_display_msg(peer).await;
-                        self.send_toggle_privacy_mode_msg(peer).await;
+                        // AF-Remote : le mode confidentialité n'est jamais redemandé d'une session à l'autre (voir run)
                     }
                     self.video_format = CodecFormat::from(&vf);
 

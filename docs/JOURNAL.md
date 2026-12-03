@@ -48,6 +48,17 @@ l'exige la licence.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
+## 2026-12-03 — Mode confidentialité : plus de reprise d'une session à l'autre
+**Auteur :** Alexandre
+**Fait :** constat : après un accès en télétravail depuis le Mac, la prise en main suivante du technicien sur le même
+poste activait l'écran masqué. Cause : le client RustDesk mémorise le mode confidentialité par poste et le redemande à
+chaque connexion. `io_loop.rs` : au début de chaque connexion, l'état mémorisé est effacé ; il n'est plus jamais
+redemandé tout seul. Seul le poste le déclenche (accès personnel), ou le technicien à la main pendant la session.
+**Décisions :** le verrouillage de la session Windows à la fin d'un accès en télétravail reste forcé, quelle que soit la
+case « Verrouiller après la déconnexion » (choix d'Alexandre : sinon la session de la collaboratrice reste visible au
+bureau quand l'écran se démasque). Une prise en main technicien suit la case, comme avant.
+**À suivre :** prochaine version Mac et Windows.
+
 ## 2026-12-03 — Essais rapides sous Windows (af/essai-windows.ps1)
 **Auteur :** Alexandre
 **Fait :** script d'essai pour ne plus attendre une compilation de publication à chaque modification.
