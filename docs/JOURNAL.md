@@ -14,6 +14,7 @@ l'exige la licence.
   publication, 1.0.9 → 1.1.0) :
   - **Mac 1.0.4 (4)** : publiée dans License Vault, notarisée, mises à jour par Sparkle (appcast `af-remote`).
   - **Windows 1.5.7 (4)** publiée dans License Vault (2026-12-03).
+  - **Prêtes à compiler** : Mac **1.0.5 (5)** et Windows **1.5.8 (5)** (admin du parc présenté sur le poste).
 - **Compilation** :
   - Mac : `./af/compiler-mac.sh --archive` (Developer ID, notarisation avec le compte Apple de Xcode,
     `AF-Remote.app` sur le Bureau ; License Vault fait le DMG, le ZIP et Sparkle) ;
@@ -35,6 +36,17 @@ l'exige la licence.
   2. Mis de côté (sur demande seulement) : échecs de connexion dans le journal, export CSV.
 
 ---
+
+## 2026-12-03 — Admin du parc présenté sur le poste
+**Auteur :** Alexandre
+**Fait :** lien `af-remote://connect/<code>?nexus=<jeton>` (AF-Nexus, admin du parc) : AF-Remote annonce le jeton et
+son propre code à la centrale avant de se connecter (`afAnnoncerAdmin`). Sur le poste, `afReconnaitreDemandeur`
+remplace `afReconnaitreCollegue` : collègue ou admin, avec une seconde tentative 2 s plus tard ; aussi pour une
+entrée sans surveillance. Demande, bulle et avis de fin : nom et avatar choisis par l'admin dans AF-Nexus (logo sur
+fond blanc, non coupé), « Admin du parc informatique · <cabinet> », phrase du secours adaptée (« comme l'a réglé
+votre cabinet »). Versions passées à Mac 1.0.5 (5) et Windows 1.5.8 (5).
+**Décisions :** nom et avatar viennent toujours de la centrale ; adresse d'avatar acceptée seulement en https.
+**À suivre :** compiler et publier les deux versions après la centrale (migrations 22 et 23).
 
 ## 2026-12-03 — Journal des accès : le poste signale télétravail et entraide
 **Auteur :** Alexandre

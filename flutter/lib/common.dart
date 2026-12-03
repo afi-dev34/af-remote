@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_hbb/af/af_poste_gere.dart' show AfPosteGere;
 import 'package:flutter_hbb/af/af_secours.dart' show AfPresentation;
+import 'package:flutter_hbb/af/af_entraide.dart' show afAnnoncerAdmin;
 import 'dart:convert';
 import 'dart:math';
 
@@ -2301,6 +2302,7 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
   bool? forceRelay;
   String? afSecours;
   String? afPresentation;
+  String? afNexus;
   var loginMethod = '';
   for (int i = 0; i < args.length; i++) {
     switch (args[i]) {
@@ -2356,6 +2358,10 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
         afPresentation = args[i + 1];
         i++;
         break;
+      case '--af-nexus':
+        afNexus = args[i + 1];
+        i++;
+        break;
       case '--switch_uuid':
         switchUuid = args[i + 1];
         i++;
@@ -2373,7 +2379,9 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
   if (type != null && id != null) {
     switch (type) {
       case UriLinkType.remoteDesktop:
-        Future.delayed(Duration.zero, () {
+        Future.delayed(Duration.zero, () async {
+          // Admin du parc : le poste doit le reconnaître avant que la demande arrive
+          if (afNexus != null) await afAnnoncerAdmin(afNexus);
           rustDeskWinManager.newRemoteDesktop(id!,
               loginMethod: loginMethod,
               password: password,
@@ -2568,6 +2576,9 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
     String? secours = param["secours"];
     if (secours != null && password == null) args.addAll(['--af-secours', secours]);
     // AF-Remote : poste, cabinet et collaborateur (AF-Nexus), affichés pendant l'attente de l'accord
+    // Admin du parc (AF-Nexus) : jeton à usage unique annoncé à la centrale avant la connexion
+    final nexus = param["nexus"];
+    if (nexus is String && nexus.isNotEmpty) args.addAll(['--af-nexus', nexus]);
     final presentation = AfPresentation.depuis(param);
     if (presentation != null) args.addAll(['--af-presentation', jsonEncode(presentation.versParametres())]);
     String? switch_uuid = param["switch_uuid"];
