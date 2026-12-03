@@ -32,8 +32,10 @@ class AfPresentation {
   final String? collaborateur;
   final String? fonction;
   final String? telephone;
+  /// Aide d'un collègue (vitrine d'un poste de parc) : pas de mot de passe ni de « sans surveillance », seulement l'accord.
+  final bool entraide;
 
-  const AfPresentation({this.poste, this.cabinet, this.collaborateur, this.fonction, this.telephone});
+  const AfPresentation({this.poste, this.cabinet, this.collaborateur, this.fonction, this.telephone, this.entraide = false});
 
   static final Map<String, AfPresentation> _parPoste = {};
 
@@ -53,6 +55,7 @@ class AfPresentation {
       collaborateur: _texte(p['collab']),
       fonction: _texte(p['fonction']),
       telephone: _texte(p['tel']),
+      entraide: p['entraide'] == '1',
     );
     return a.poste == null && a.cabinet == null && a.collaborateur == null ? null : a;
   }
@@ -63,6 +66,7 @@ class AfPresentation {
         if (collaborateur != null) 'collab': collaborateur!,
         if (fonction != null) 'fonction': fonction!,
         if (telephone != null) 'tel': telephone!,
+        if (entraide) 'entraide': '1',
       };
 
   /// « Marie Dupont · Secrétariat »

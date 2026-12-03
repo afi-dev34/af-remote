@@ -917,7 +917,7 @@ class FfiModel with ChangeNotifier {
 
     // AF-Remote : refus du poste pendant l'attente de l'accord, expliqué à la charte.
     if (afRefusPendantAttente(sessionId, dialogManager, text.toString(),
-        redemander: () => reconnect(dialogManager, sessionId, false))) {
+        redemander: () => reconnect(dialogManager, sessionId, false), peerId: parent.target?.id ?? '')) {
       return;
     }
     if (type == 're-input-password') {

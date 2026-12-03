@@ -9,6 +9,7 @@ import 'package:flutter_hbb/models/server_model.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'af_entraide.dart';
 import 'af_poste_gere.dart' show AfDerniereIntervention;
 import 'af_style.dart';
 
@@ -34,6 +35,8 @@ class AfPoste extends ChangeNotifier {
   final Set<int> _sansSurveillance = {};
   final Set<int> _avisVu = {};
   final Set<int> _arretesParPoste = {};
+  /// Demandes reconnues par AF-Nexus comme venant d'un collègue du cabinet (entraide).
+  final Map<int, AfCollegue> _collegues = {};
   bool bulleOuverte = false;
   AfFin? fin;
   Timer? _minuteurFin;
@@ -54,9 +57,20 @@ class AfPoste extends ChangeNotifier {
       bulleOuverte = true; // l'avis « sans surveillance » doit se voir
     } else {
       _demandes[c.id] = DateTime.now();
+      if (gere) _reconnaitre(c);
     }
     _annulerFin();
   }
+
+  /// Poste géré : la demande vient-elle d'un collègue qui a cliqué « Prendre la main » dans sa vitrine ?
+  Future<void> _reconnaitre(Client c) async {
+    final collegue = await afReconnaitreCollegue(await bind.mainGetMyId(), c.peerId);
+    if (collegue == null || c.disconnected) return;
+    _collegues[c.id] = collegue;
+    notifyListeners();
+  }
+
+  AfCollegue? collegue(Client c) => _collegues[c.id];
 
   void acceptee(Client c) {
     _debuts[c.id] = DateTime.now();
@@ -64,7 +78,10 @@ class AfPoste extends ChangeNotifier {
     bulleOuverte = false;
   }
 
-  void refusee(Client c) => _demandes.remove(c.id);
+  void refusee(Client c) {
+    _demandes.remove(c.id);
+    _collegues.remove(c.id);
+  }
 
   /// Session terminée (par le technicien ou par le poste) : avis de fin pendant 10 s.
   void depart(Client c) {
@@ -73,11 +90,14 @@ class AfPoste extends ChangeNotifier {
     final sansSurveillance = _sansSurveillance.remove(c.id);
     _avisVu.remove(c.id);
     final parPoste = _arretesParPoste.remove(c.id);
+    final collegue = _collegues.remove(c.id);
     if (!c.authorized || debut == null) return;
-    // Dernière intervention affichée dans la fenêtre d'AF-Remote du poste (transparence)
-    AfDerniereIntervention.noter(_prenom(c.name), DateTime.now().difference(debut));
+    // Dernière intervention affichée dans la fenêtre d'AF-Remote du poste (transparence) : l'aide d'un collègue n'en
+    // est pas une
+    if (collegue == null) AfDerniereIntervention.noter(_prenom(c.name), DateTime.now().difference(debut));
     fin = AfFin(
-        nom: _prenom(c.name),
+        nom: _prenom(collegue?.nom ?? c.name),
+        entraide: collegue != null,
         duree: DateTime.now().difference(debut),
         parPoste: parPoste,
         sansSurveillance: sansSurveillance);
@@ -151,7 +171,9 @@ class AfFin {
   final Duration duree;
   final bool parPoste;
   final bool sansSurveillance;
-  const AfFin({required this.nom, required this.duree, required this.parPoste, required this.sansSurveillance});
+  /// Aide d'un collègue (pas une intervention d'AF Informatique).
+  final bool entraide;
+  const AfFin({required this.nom, required this.duree, required this.parPoste, required this.sansSurveillance, this.entraide = false});
 }
 
 class AfCadre {
@@ -228,8 +250,11 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Collègue reconnu : ses initiales (pas de photo de compte AF-Remote)
+    final collegue = AfPoste.instance.collegue(client);
+    final nom = collegue?.nom ?? client.name;
     final initiales = Center(
-        child: Text(afInitiales(client.name).isEmpty ? 'AF' : afInitiales(client.name),
+        child: Text(afInitiales(nom).isEmpty ? 'AF' : afInitiales(nom),
             style: afTexte(taille * 0.33, poids: FontWeight.w600, titre: true, couleur: Colors.white)));
     return Container(
       width: taille,
@@ -240,7 +265,7 @@ class _Avatar extends StatelessWidget {
         boxShadow: [BoxShadow(color: anneau, spreadRadius: epaisseur)],
       ),
       // Photo envoyée par l'application du technicien : image intégrée (data:image/…) ou adresse web.
-      child: buildAvatarWidget(avatar: client.avatar, size: taille, fallback: initiales) ?? initiales,
+      child: collegue != null ? initiales : (buildAvatarWidget(avatar: client.avatar, size: taille, fallback: initiales) ?? initiales),
     );
   }
 }
@@ -332,7 +357,10 @@ class _DemandeState extends State<_Demande> {
   Widget build(BuildContext context) {
     final c = widget.client;
     final restant = _restant.clamp(0, AfPoste.delaiAccord);
-    final prenom = _prenom(c.name);
+    final collegue = AfPoste.instance.collegue(c);
+    final prenom = _prenom(collegue?.nom ?? c.name);
+    // Collègue : jamais de « sans surveillance », la demande est refusée sans réponse
+    final secours = widget.gere && collegue == null;
     return Focus(
       focusNode: _focus,
       onKeyEvent: (_, e) {
@@ -353,7 +381,7 @@ class _DemandeState extends State<_Demande> {
             const SizedBox(width: 10),
             Text('AF-Remote', style: afTexte(13, poids: FontWeight.w600, titre: true)),
             const Spacer(),
-            Text('Demande de prise en main', style: afTexte(12, couleur: AfCouleurs.discret)),
+            Text(collegue != null ? 'Demande d\'un collègue' : 'Demande de prise en main', style: afTexte(12, couleur: AfCouleurs.discret)),
           ]),
         )),
         Expanded(
@@ -378,11 +406,19 @@ class _DemandeState extends State<_Demande> {
                 ]),
               ),
               const SizedBox(height: 14),
-              Text('$prenom souhaite prendre la main sur cet ordinateur',
+              Text(
+                  collegue != null
+                      ? '${collegue.nom} souhaite voir et utiliser votre écran pour vous aider'
+                      : '$prenom souhaite prendre la main sur cet ordinateur',
                   textAlign: TextAlign.center,
                   style: afTexte(21, poids: FontWeight.w700, titre: true, interligne: 1.2)),
               const SizedBox(height: 8),
-              Text('Technicien AF Informatique', style: afTexte(13, couleur: const Color(0xFFC7CEDA))),
+              Text(
+                  collegue != null
+                      ? (collegue.detail.isEmpty ? 'Collègue de votre cabinet' : 'Collègue · ${collegue.detail}')
+                      : 'Technicien AF Informatique',
+                  textAlign: TextAlign.center,
+                  style: afTexte(13, couleur: const Color(0xFFC7CEDA))),
               const SizedBox(height: 16),
               widget.gere ? _droitsFixes() : _droitsModifiables(c),
               const Spacer(),
@@ -407,7 +443,7 @@ class _DemandeState extends State<_Demande> {
               ]),
               const SizedBox(height: 12),
               Text.rich(
-                TextSpan(children: widget.gere
+                TextSpan(children: secours
                     ? [
                         const TextSpan(text: 'Sans réponse dans '),
                         TextSpan(text: '$restant s', style: afTexte(12, poids: FontWeight.w700)),
@@ -522,7 +558,8 @@ class _BulleState extends State<_Bulle> {
     final c = widget.client;
     final sansSurveillance = poste.estSansSurveillance(c);
     final couleur = sansSurveillance ? AfCouleurs.ambre : AfCouleurs.signal;
-    final prenom = _prenom(c.name);
+    final collegue = poste.collegue(c);
+    final prenom = _prenom(collegue?.nom ?? c.name);
 
     final reduite = _deplacable(InkWell(
       onTap: poste.basculerBulle,
@@ -536,7 +573,9 @@ class _BulleState extends State<_Bulle> {
       ),
     ));
     if (!poste.bulleOuverte && !poste.avisAVoir(c)) {
-      return Tooltip(message: '$prenom, AF Informatique, intervient sur cet ordinateur', child: reduite);
+      return Tooltip(
+          message: collegue != null ? '$prenom, votre collègue, vous aide sur cet ordinateur' : '$prenom, AF Informatique, intervient sur cet ordinateur',
+          child: reduite);
     }
 
     final avis = poste.avisAVoir(c);
@@ -551,9 +590,11 @@ class _BulleState extends State<_Bulle> {
               Text(avis ? '$prenom est connecté à cet ordinateur' : prenom,
                   style: afTexte(14, poids: FontWeight.w700), maxLines: 2),
               Text(
-                  sansSurveillance
-                      ? 'AF Informatique · accès sans surveillance, sans demande d\'accord'
-                      : 'Technicien AF Informatique',
+                  collegue != null
+                      ? (collegue.detail.isEmpty ? 'Collègue de votre cabinet' : 'Collègue · ${collegue.detail}')
+                      : sansSurveillance
+                          ? 'AF Informatique · accès sans surveillance, sans demande d\'accord'
+                          : 'Technicien AF Informatique',
                   style: afTexte(12, couleur: AfCouleurs.discret, interligne: 1.4)),
             ]),
           ),
@@ -569,7 +610,7 @@ class _BulleState extends State<_Bulle> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(color: AfCouleurs.fond, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            Text('Intervention en cours', style: afTexte(12, couleur: AfCouleurs.discret)),
+            Text(collegue != null ? 'Aide en cours' : 'Intervention en cours', style: afTexte(12, couleur: AfCouleurs.discret)),
             const Spacer(),
             Text(_chrono, style: afTexte(18, poids: FontWeight.w700, titre: true, couleur: couleur, espacement: .5)),
           ]),
@@ -624,7 +665,7 @@ class _AvisFin extends StatelessWidget {
             Text(fin.parPoste ? 'Prise en main arrêtée' : '${fin.nom} a terminé',
                 style: afTexte(14, poids: FontWeight.w700)),
             const SizedBox(height: 2),
-            Text('Prise en main de $duree · plus personne n\'a accès à cet ordinateur',
+            Text('${fin.entraide ? 'Aide' : 'Prise en main'} de $duree · plus personne n\'a accès à cet ordinateur',
                 style: afTexte(12, couleur: AfCouleurs.discret, interligne: 1.35), maxLines: 2),
           ]),
         ),

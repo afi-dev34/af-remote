@@ -35,16 +35,29 @@ l'exige la licence.
   entrée sans accord, écran masqué, Ctrl + P bloqué, verrouillage à la fin) ; pastille « Écran masqué » côté technicien
   et fenêtre « mot de passe ou code » (il faut recompiler AF-Remote Mac : `./af/compiler-mac.sh`).
 - **Bloquant** : aucun. GitHub Actions héritées de RustDesk désactivées sur le dépôt (2026-12-02).
-- **Prochaines étapes (reprise du 2026-12-03)** :
-  1. Entraide entre collègues (maquettes M et P) : bloc « Aider un collègue » dans la vitrine quand le poste a l'option
-     (liste des postes du cabinet par nom et collaborateur, sans code, déposée par l'agent) ; demande d'accord chez le
-     collègue avec son nom et son poste ; pas d'écran masqué.
+- **Codé sur `dev` (2026-12-03), à essayer** : entraide entre collègues (bloc « Aider un collègue » dans la vitrine,
+  « Demande d'un collègue » chez le collègue). Il faut la centrale avec la migration 19 et une compilation Windows.
+- **Prochaines étapes** :
+  1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
   2. Distribution Mac : `compiler-mac.sh` avec signature Developer ID, notarisation et archive à déposer ; app
      « AF-Remote (Mac) » à déclarer dans License Vault (pas de Sparkle dans AF-Remote : pas de mise à jour automatique
      sans chantier à part) ; lien Mac sur la page de télétravail.
   3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
+
+## 2026-12-03 — Entraide entre collègues
+**Auteur :** Alexandre
+**Fait :** vitrine du poste géré (`af_poste_gere.dart`) : bloc « Aider un collègue » quand l'option est cochée dans
+AF-Nexus (`af-entraide`, `af-entraide-jeton`) ; `af_entraide.dart` lit la liste des postes du cabinet sur AF-Nexus
+chaque minute (point vert ou « Éteint », nom du collaborateur, numéro, poste, fonction ; jamais de code) et, sur
+« Prendre la main », reçoit le code du poste visé et ouvre la session sans mot de passe, avec la présentation du poste
+(`entraide: 1`). Fenêtre d'attente et refus : pas de « Sans surveillance » ni de mot de passe en entraide. Poste du
+collègue (`af_poste.dart`) : la demande est vérifiée auprès d'AF-Nexus (code du poste et code du demandeur) ; si c'est un
+collègue, « Demande d'un collègue », son nom, sa fonction et son poste, refus automatique sans réponse (jamais de
+secours), bulle « Aide en cours », avis « Aide de … ». L'aide d'un collègue ne compte pas comme « Dernière
+intervention ». Pas d'écran masqué (seul le télétravail masque l'écran).
+**À suivre :** essai réel ; un accès personnel (télétravail) ne doit pas non plus compter comme « Dernière intervention ».
 
 ## 2026-12-02 — Écran masqué : image en français, Ctrl + P bloqué en télétravail, pastille côté technicien
 **Auteur :** Alexandre

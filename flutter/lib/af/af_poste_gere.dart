@@ -8,6 +8,7 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'af_entraide.dart';
 import 'af_style.dart';
 
 /// Poste d'un cabinet sous contrat (maquettes I et J) : réglages posés par l'agent AF-Nexus (`af-poste-gere`,
@@ -24,6 +25,9 @@ class AfPosteGere {
   static final telephone = ''.obs;
   static final email = ''.obs;
   static final droits = <String, bool>{}.obs;
+  /// Option « Aider ses collègues » (AF-Nexus) et jeton du poste pour la liste des collègues.
+  static final entraide = false.obs;
+  static final entraideJeton = ''.obs;
   /// Demande d'ouverture de la fenêtre Informations (menu de la barre des tâches).
   static final infosDemandees = false.obs;
   static Timer? _minuteur;
@@ -39,6 +43,7 @@ class AfPosteGere {
     gere.value = await o('af-poste-gere') == 'Y';
     if (!gere.value) {
       verrouille.value = false;
+      entraide.value = false;
       return;
     }
     verrouille.value = await o('af-reglages-verrouilles') == 'Y';
@@ -48,6 +53,8 @@ class AfPosteGere {
     numero.value = await o('af-poste-numero');
     telephone.value = await o('af-contact-telephone');
     email.value = await o('af-contact-email');
+    entraideJeton.value = await o('af-entraide-jeton');
+    entraide.value = await o('af-entraide') == 'Y' && entraideJeton.value.isNotEmpty;
     droits.value = {
       'clavier': await o('enable-keyboard') != 'N',
       'fichiers': await o('enable-file-transfer') != 'N',
@@ -291,6 +298,10 @@ class _AfAccueilPosteState extends State<AfAccueilPoste> {
             ])),
       const SizedBox(height: 14),
       _carteContact(),
+      // Option « Aider ses collègues » cochée dans AF-Nexus pour ce poste
+      Obx(() => AfPosteGere.entraide.value
+          ? const Padding(padding: EdgeInsets.only(top: 12), child: AfBlocEntraide())
+          : const SizedBox.shrink()),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
         _pastille(

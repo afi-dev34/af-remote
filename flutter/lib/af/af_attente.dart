@@ -33,7 +33,8 @@ void _sansSurveillance(SessionID sessionId, OverlayDialogManager dialogManager, 
 /// Appelé à la place de la fenêtre « Mot de passe requis ».
 void afAttenteAccord(SessionID sessionId, OverlayDialogManager dialogManager,
     {required VoidCallback redemander, required String peerId}) {
-  if (_sansSurveillanceDemande) {
+  final entraide = AfPresentation.pour(peerId)?.entraide == true;
+  if (_sansSurveillanceDemande && !entraide) {
     // « Sans surveillance » après un refus : reconnexion, puis entrée directe avec le mot de passe du poste.
     _sansSurveillanceDemande = false;
     _sansSurveillance(sessionId, dialogManager, peerId);
@@ -56,7 +57,7 @@ void afAttenteAccord(SessionID sessionId, OverlayDialogManager dialogManager,
         motDePasse: () => _sansSurveillance(sessionId, dialogManager, peerId),
         redemander: redemander,
         // Avec le mot de passe d'AF-Nexus, l'accord d'abord : « Sans surveillance » seulement après 60 s.
-        entreeImmediate: AfSecours.pour(peerId) == null,
+        entreeImmediate: AfSecours.pour(peerId) == null && !entraide,
         presentation: AfPresentation.pour(peerId),
       ),
       onCancel: annuler,
@@ -67,7 +68,7 @@ void afAttenteAccord(SessionID sessionId, OverlayDialogManager dialogManager,
 /// Message d'erreur reçu pendant l'attente : si c'est le poste qui a refusé, on l'explique à la charte.
 /// true si le message est pris en charge (ne pas afficher celui de RustDesk).
 bool afRefusPendantAttente(SessionID sessionId, OverlayDialogManager dialogManager, String text,
-    {required VoidCallback redemander}) {
+    {required VoidCallback redemander, String peerId = ''}) {
   final debut = _debutAttente;
   // Seulement si la fenêtre d'attente est encore ouverte (après l'accord, une coupure est une fin normale).
   if (debut == null ||
@@ -89,6 +90,7 @@ bool afRefusPendantAttente(SessionID sessionId, OverlayDialogManager dialogManag
       contentBoxConstraints: const BoxConstraints(minWidth: 400, maxWidth: 400),
       content: _Refus(
         delaiEcoule: delai,
+        entraide: AfPresentation.pour(peerId)?.entraide == true,
         fermer: fermer,
         redemander: () {
           close();
@@ -108,10 +110,13 @@ bool afRefusPendantAttente(SessionID sessionId, OverlayDialogManager dialogManag
 
 class _Refus extends StatelessWidget {
   final bool delaiEcoule;
+  /// Aide d'un collègue : pas d'entrée sans surveillance.
+  final bool entraide;
   final VoidCallback fermer;
   final VoidCallback redemander;
   final VoidCallback sansSurveillance;
-  const _Refus({required this.delaiEcoule, required this.fermer, required this.redemander, required this.sansSurveillance});
+  const _Refus(
+      {required this.delaiEcoule, this.entraide = false, required this.fermer, required this.redemander, required this.sansSurveillance});
 
   @override
   Widget build(BuildContext context) {
@@ -130,15 +135,17 @@ class _Refus extends StatelessWidget {
       const SizedBox(height: 6),
       Text(
         delaiEcoule
-            ? 'Personne n\'a répondu sur le poste. Vous pouvez redemander, ou entrer sans surveillance avec le mot de passe du poste.'
-            : 'La personne devant le poste a cliqué « Refuser ».',
+            ? (entraide
+                ? 'Votre collègue n\'a pas répondu. Vous pouvez redemander.'
+                : 'Personne n\'a répondu sur le poste. Vous pouvez redemander, ou entrer sans surveillance avec le mot de passe du poste.')
+            : (entraide ? 'Votre collègue a cliqué « Refuser ».' : 'La personne devant le poste a cliqué « Refuser ».'),
         textAlign: TextAlign.center,
         style: afTexte(13, couleur: AfCouleurs.discret, interligne: 1.5),
       ),
       const SizedBox(height: 20),
       Row(children: [
-        Expanded(child: _boutonAf('Redemander', redemander, plein: !delaiEcoule)),
-        if (delaiEcoule) ...[
+        Expanded(child: _boutonAf('Redemander', redemander, plein: !delaiEcoule || entraide)),
+        if (delaiEcoule && !entraide) ...[
           const SizedBox(width: 10),
           Expanded(child: _boutonAf('Sans surveillance', sansSurveillance, plein: true)),
         ],
@@ -245,7 +252,9 @@ class _AttenteAccordState extends State<_AttenteAccord> {
         _CartePresentation(widget.presentation!),
       ],
       const SizedBox(height: 20),
-      if (expire)
+      if (expire && widget.presentation?.entraide == true)
+        _boutonAf('Redemander', widget.redemander, plein: true)
+      else if (expire)
         Row(children: [
           Expanded(child: _boutonAf('Redemander', widget.redemander, plein: false)),
           const SizedBox(width: 10),
