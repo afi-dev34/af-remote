@@ -257,6 +257,13 @@ Future<void> afTerminerSession(BuildContext context,
   final chrono = ChronoSession.pour(id);
   final clic = DateTime.now();
   afCapturerVignette(id, ffi);
+  // Tickets et journal : seulement pour un technicien connecté à son compte AF-Remote. Sinon (télétravail, entraide,
+  // utilisateur sans compte), « Terminer » ferme simplement la session.
+  if (bind.mainGetLocalOption(key: 'access_token').isEmpty) {
+    ChronoSession.oublier(id);
+    closeConnection(id: id);
+    return;
+  }
   final fermer = await showDialog<bool>(
     context: context,
     barrierColor: Colors.black.withOpacity(0.6),

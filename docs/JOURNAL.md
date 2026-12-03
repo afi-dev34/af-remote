@@ -48,6 +48,16 @@ l'exige la licence.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
+## 2026-12-03 — Télétravail : bon nom sur le poste, pas de ticket sans technicien
+**Auteur :** Alexandre
+**Fait :** constat de l'essai : la fenêtre du poste annonçait « Afi-dev est connecté… accès sans surveillance » (nom de
+session du Mac) et le Mac proposait un ticket en fin de session sans compte technicien. Poste (`connection.rs`) : pour un
+accès personnel, la fenêtre reçoit `[af-perso] ` + le nom du collaborateur (`af-teletravail-nom`, posé par l'agent).
+`af_poste.dart` : bulle « Accès personnel · télétravail, écran du bureau masqué », pas d'avis « sans surveillance », avis
+« Accès personnel de … », et pas de « Dernière intervention » (point en suspens réglé). Mac (`af_session.dart`) : sans
+compte technicien connecté, « Terminer » ferme la session sans fenêtre de ticket.
+**À suivre :** compilation Windows et Mac, essai.
+
 ## 2026-12-03 — Outils de session réduits, caméra, terminal et tunnel refusés par le poste
 **Auteur :** Alexandre
 **Fait :** menu « Outils » de la session (`toolbar.dart`, `_afOutilsAvances = false`) réduit pour tout le monde,
