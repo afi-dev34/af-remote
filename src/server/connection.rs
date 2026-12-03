@@ -2761,6 +2761,14 @@ impl Connection {
         control_permissions: &Option<ControlPermissions>,
     ) -> bool {
         use hbb_common::rendezvous_proto::control_permissions::Permission;
+        // AF-Remote : caméra, terminal et tunnel TCP ne sont jamais ouverts, quels que soient les réglages ou ce que
+        // demande l'application en face (les menus correspondants sont aussi retirés).
+        if matches!(
+            enable_prefix_option,
+            keys::OPTION_ENABLE_CAMERA | keys::OPTION_ENABLE_TERMINAL | keys::OPTION_ENABLE_TUNNEL
+        ) {
+            return false;
+        }
         if let Some(control_permissions) = control_permissions {
             let permission = match enable_prefix_option {
                 keys::OPTION_ENABLE_KEYBOARD => Some(Permission::keyboard),

@@ -444,6 +444,12 @@ void showWaylandKeyboardInputWarningDialog(
   unawaited(dialogFuture.whenComplete(() => dialogClosed = true));
 }
 
+/// AF-Remote : outils de session réduits à l'essentiel (capture d'écran, rafraîchir, Ctrl + Alt + Suppr, transfert de
+/// fichiers), pour tout le monde, technicien compris. Mot de passe du système, frappe du presse-papiers, caméra,
+/// terminal, tunnel TCP, note, redémarrage, verrouillage, blocage de la saisie et inversion des rôles sont retirés
+/// (caméra, terminal et tunnel sont aussi refusés par le poste lui-même). Redémarrer un poste : actions d'AF-Nexus.
+const bool _afOutilsAvances = false;
+
 List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
   final ffiModel = ffi.ffiModel;
   final pi = ffiModel.pi;
@@ -476,7 +482,7 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
     );
   }
   // osPassword
-  if (isDefaultConn && perms['keyboard'] != false) {
+  if (_afOutilsAvances && isDefaultConn && perms['keyboard'] != false) {
     v.add(
       TTextMenu(
         child: Row(children: [
@@ -499,7 +505,8 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
     );
   }
   // paste
-  if (isDefaultConn &&
+  if (_afOutilsAvances &&
+      isDefaultConn &&
       pi.platform != kPeerPlatformAndroid &&
       perms['keyboard'] != false) {
     v.add(TTextMenu(
@@ -595,24 +602,26 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
           child: Text(translate('Transfer file')),
           onPressed: () => connectWithToken(isFileTransfer: true)),
     );
-    v.add(
-      TTextMenu(
-          child: Text(translate('View camera')),
-          onPressed: () => connectWithToken(isViewCamera: true)),
-    );
-    v.add(
-      TTextMenu(
-          child: Text('${translate('Terminal')} (beta)'),
-          onPressed: () => connectWithToken(isTerminal: true)),
-    );
-    v.add(
-      TTextMenu(
-          child: Text(translate('TCP tunneling')),
-          onPressed: () => connectWithToken(isTcpTunneling: true)),
-    );
+    if (_afOutilsAvances) {
+      v.add(
+        TTextMenu(
+            child: Text(translate('View camera')),
+            onPressed: () => connectWithToken(isViewCamera: true)),
+      );
+      v.add(
+        TTextMenu(
+            child: Text('${translate('Terminal')} (beta)'),
+            onPressed: () => connectWithToken(isTerminal: true)),
+      );
+      v.add(
+        TTextMenu(
+            child: Text(translate('TCP tunneling')),
+            onPressed: () => connectWithToken(isTcpTunneling: true)),
+      );
+    }
   }
   // note
-  if (isDefaultConn && !bind.isDisableAccount()) {
+  if (_afOutilsAvances && isDefaultConn && !bind.isDisableAccount()) {
     v.add(
       TTextMenu(
           child: Text(translate('Note')),
@@ -651,7 +660,8 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
     );
   }
   // restart
-  if (isDefaultConn &&
+  if (_afOutilsAvances &&
+      isDefaultConn &&
       perms['restart'] != false &&
       (pi.platform == kPeerPlatformLinux ||
           pi.platform == kPeerPlatformWindows ||
@@ -665,7 +675,7 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
     );
   }
   // insertLock
-  if (isDefaultConn && !ffiModel.viewOnly && ffi.ffiModel.keyboard) {
+  if (_afOutilsAvances && isDefaultConn && !ffiModel.viewOnly && ffi.ffiModel.keyboard) {
     v.add(
       TTextMenu(
           child: Text(translate('Insert Lock')),
@@ -674,7 +684,8 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
     );
   }
   // blockUserInput
-  if (isDefaultConn &&
+  if (_afOutilsAvances &&
+      isDefaultConn &&
       ffi.ffiModel.keyboard &&
       ffi.ffiModel.permissions['block_input'] != false &&
       pi.platform == kPeerPlatformWindows) // privacy-mode != true ??
@@ -692,7 +703,8 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
         actionId: kShortcutActionToggleBlockInput));
   }
   // switchSides
-  if (isDefaultConn &&
+  if (_afOutilsAvances &&
+      isDefaultConn &&
       isDesktop &&
       ffiModel.keyboard &&
       pi.platform != kPeerPlatformAndroid &&

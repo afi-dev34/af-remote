@@ -48,6 +48,19 @@ l'exige la licence.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
+## 2026-12-03 — Outils de session réduits, caméra, terminal et tunnel refusés par le poste
+**Auteur :** Alexandre
+**Fait :** menu « Outils » de la session (`toolbar.dart`, `_afOutilsAvances = false`) réduit pour tout le monde,
+technicien compris, à : transfert de fichiers, Ctrl + Alt + Suppr, rafraîchir l'écran, capture d'écran. Retirés : mot
+de passe du système, frappe du presse-papiers, caméra, terminal, tunnel TCP, note, redémarrage, verrouillage, blocage
+de la saisie, inversion des rôles. Menus des postes (`peer_card.dart`, `connection_page.dart`) : plus de caméra,
+terminal, tunnel TCP ni RDP. Côté poste (`connection.rs`, `permission`) : caméra, terminal et tunnel toujours refusés,
+quelle que soit l'application en face.
+**Décisions :** retirer les menus ne suffit pas (une application modifiée pourrait les demander) : le poste refuse
+lui-même. Redémarrer un poste passe par les actions d'AF-Nexus. « Demander l'élévation » reste (n'apparaît que si le
+poste le demande, et la personne devant le poste doit accepter).
+**À suivre :** compilation Windows et Mac pour l'avoir sur les postes.
+
 ## 2026-12-03 — Versions par plateforme : Mac 1.0.1 (1), Windows 1.5.4
 **Auteur :** Alexandre
 **Fait :** `af/version.env` : VERSION_MAC / BUILD_MAC (lus par `compiler-mac.sh` pour CFBundleShortVersionString et
