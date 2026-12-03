@@ -46,6 +46,14 @@ l'exige la licence.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
+## 2026-12-03 — Numérotation propre à AF-Remote : 1.0.1 (1)
+**Auteur :** Alexandre
+**Fait :** `af/version.env` (VERSION et BUILD), commun au Mac et à Windows, lu par `compiler-mac.sh`
+(CFBundleShortVersionString / CFBundleVersion) et `compiler-windows.ps1` (`af-version.txt`). `./af/version.sh suivante`
+avant chaque publication : 1.0.1 (1) → 1.0.2 (2) … 1.0.9 (9) → 1.1.0 (10), le build augmente de 1 (comme License Vault).
+**Décisions :** fin de « version de RustDesk + nombre de commits » (1.5.3.11700), illisible. La centrale range les
+anciens numéros 1.5.3.<n> avant 1.0.1 pour que les postes déjà installés soient mis à jour.
+
 ## 2026-12-03 — Mac : menu en français, archive Xcode, mises à jour Sparkle
 **Auteur :** Alexandre
 **Fait :** menu de l'application Mac traduit (`MainMenu.xib`), langue de l'application et du projet en français

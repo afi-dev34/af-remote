@@ -90,10 +90,13 @@ if (-not (Test-Path "$pilote\usbmmidd.inf")) {
   Remove-Item -Path "$pilote\deviceinstaller64.exe", "$pilote\deviceinstaller.exe", "$pilote\usbmmidd.bat" -ErrorAction SilentlyContinue
 }
 Copy-Item $pilote "$sortie\usbmmidd_v2" -Recurse -Force
-# Numéro propre à AF-Remote : version de RustDesk + nombre de commits (augmente à chaque modification), lu par
-# l'agent AF-Nexus (af-version.txt, recopié à l'installation) pour proposer les mises à jour
-$base = (Select-String -Path "$depot\Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-$version = "$base.$((git -C $depot rev-list --count HEAD).Trim())"
+# Version d'AF-Remote (af/version.env, commune avec le Mac : « 1.0.1 », build « 1 »), lue par l'agent AF-Nexus
+# (af-version.txt, recopié à l'installation) pour proposer les mises à jour. Passer à la suivante sur le Mac avant
+# chaque publication : ./af/version.sh suivante
+$reglages = @{}
+Get-Content "$depot\af\version.env" | Where-Object { $_ -match '^(VERSION|BUILD)=(.+)$' } | ForEach-Object { $reglages[$Matches[1]] = $Matches[2].Trim() }
+$version = $reglages['VERSION']
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "af/version.env : version illisible ($version)." }
 Set-Content -LiteralPath "$sortie\af-version.txt" -Value $version -Encoding ASCII
-Write-Host "Version AF-Remote : $version"
+Write-Host "Version AF-Remote : $version ($($reglages['BUILD'])) — à déclarer telle quelle dans License Vault"
 Write-Host "Application prête : $sortie"

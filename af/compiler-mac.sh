@@ -44,9 +44,12 @@ cp ./flutter/macos/Runner/bridge_generated.h ./flutter/ios/Runner/bridge_generat
 python3 ./build.py --flutter --hwcodec --unix-file-copy-paste
 
 APP=flutter/build/macos/Build/Products/Release/AF-Remote.app
-# Numéro propre à AF-Remote, comme sous Windows : version de RustDesk + nombre de commits (augmente à chaque modification)
-BASE=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo.toml | head -1)
-NUMERO=$(git rev-list --count HEAD)
+# Version d'AF-Remote (af/version.env, commune avec Windows) : « 1.0.1 » et build « 1 » ; ./af/version.sh suivante
+# avant chaque publication
+# shellcheck disable=SC1091
+source af/version.env
+BASE="$VERSION"
+NUMERO="$BUILD"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $BASE" -c "Set :CFBundleVersion $NUMERO" "$APP/Contents/Info.plist"
 
 # Sparkle : ses programmes internes d'abord (du plus profond au framework), avec notre certificat
