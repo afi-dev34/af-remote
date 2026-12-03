@@ -48,6 +48,19 @@ l'exige la licence.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
+## 2026-12-03 — Essais rapides sous Windows (af/essai-windows.ps1)
+**Auteur :** Alexandre
+**Fait :** script d'essai pour ne plus attendre une compilation de publication à chaque modification.
+`.\af\essai-windows.ps1` : bibliothèque Rust en mode développement (compilation reprise là où elle en était), pont
+Rust-Flutter régénéré seulement si `flutter_ffi.rs` a changé, fenêtre de l'AF-Remote installé fermée (service et
+connexions intacts), puis `flutter run -d windows` : `r` recharge l'interface en 1 à 2 s. `-Poste` (administrateur) :
+compilation rapide (sans LTO, 16 unités, dossier `C:\dev\af-remote-essai-target` à part, jamais celui de la
+publication), copie dans `C:\Program Files\AF-Remote` (af-version.txt, WindowInjection.dll et pilote gardés) et
+redémarrage du service AF-Remote, pour essayer le côté poste.
+**Décisions :** on essaie en mode développement, puis une seule compilation de publication (`compiler-windows.ps1`) et
+une seule version License Vault quand tout est validé.
+**À suivre :** premier essai réel du script.
+
 ## 2026-12-03 — Télétravail : bon nom sur le poste, pas de ticket sans technicien
 **Auteur :** Alexandre
 **Fait :** constat de l'essai : la fenêtre du poste annonçait « Afi-dev est connecté… accès sans surveillance » (nom de
