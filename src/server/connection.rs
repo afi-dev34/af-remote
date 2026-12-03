@@ -78,9 +78,10 @@ pub type Sender = mpsc::UnboundedSender<(Instant, Arc<Message>)>;
 mod trusted_devices;
 
 const FAILURE_IDX_ID_WHITELIST: usize = 2;
-/// AF-Remote : début du nom transmis à la fenêtre du poste pour un accès personnel (télétravail) ; lu par
-/// `flutter/lib/af/af_poste.dart` (pas d'avis « sans surveillance », pas de « dernière intervention »).
-const AF_MARQUE_ACCES_PERSO: &str = "[af-perso] ";
+/// AF-Remote : début du nom transmis à la fenêtre du poste pour un accès personnel (télétravail), suivi du moyen
+/// (« [af-perso:mot_de_passe] » ou « [af-perso:code] ») puis du nom du collaborateur ; lu par
+/// `flutter/lib/af/af_poste.dart` (pas d'avis « sans surveillance », pas de « dernière intervention », journal).
+const AF_MARQUE_ACCES_PERSO: &str = "[af-perso";
 // How long a rejection counts, so also how long a blocked address stays blocked. Longer
 // throttles enumeration harder; shorter limits collateral on whitelisted neighbours.
 const ID_WHITELIST_FAILURE_DECAY_MINUTES: i32 = 10;
@@ -3116,7 +3117,8 @@ impl Connection {
                     // de l'ordinateur d'où il se connecte ; la marque lui dit que c'est un accès personnel.
                     let nom = Config::get_option("af-teletravail-nom");
                     let nom = if nom.trim().is_empty() { "Accès personnel".to_owned() } else { nom };
-                    self.try_start_cm(lr.my_id, format!("{}{}", AF_MARQUE_ACCES_PERSO, nom), self.authorized);
+                    let moyen = if moyen.starts_with("code") { "code" } else { "mot_de_passe" };
+                    self.try_start_cm(lr.my_id, format!("{}:{}] {}", AF_MARQUE_ACCES_PERSO, moyen, nom), self.authorized);
                     self.af_masquer_ecran().await;
                     return true;
                 }

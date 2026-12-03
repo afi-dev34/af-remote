@@ -38,9 +38,16 @@ class AfPoste extends ChangeNotifier {
   /// Demandes reconnues par AF-Nexus comme venant d'un collègue du cabinet (entraide).
   final Map<int, AfCollegue> _collegues = {};
 
-  /// Début du nom envoyé par le poste pour un accès personnel (télétravail), suivi du nom du collaborateur
+  /// Nom envoyé par le poste pour un accès personnel (télétravail) : « [af-perso:moyen] Nom du collaborateur »
   /// (`AF_MARQUE_ACCES_PERSO` dans `src/server/connection.rs`).
-  static const marqueAccesPerso = '[af-perso] ';
+  static final _marqueAccesPerso = RegExp(r'^\[af-perso(?::([a-z_]+))?\] ?');
+
+  /// Accès personnel : (moyen, nom) ; null sinon.
+  static (String?, String)? _lireAccesPerso(String nom) {
+    final m = _marqueAccesPerso.firstMatch(nom);
+    if (m == null) return null;
+    return (m.group(1), nom.substring(m.end));
+  }
 
   /// Accès personnels en cours (télétravail) : nom du collaborateur.
   final Map<int, String> _persos = {};
@@ -52,7 +59,7 @@ class AfPoste extends ChangeNotifier {
   String nomDe(Client c) {
     final n = _collegues[c.id]?.nom ?? _persos[c.id];
     if (n != null) return n;
-    return c.name.startsWith(marqueAccesPerso) ? c.name.substring(marqueAccesPerso.length) : c.name;
+    return _lireAccesPerso(c.name)?.$2 ?? c.name;
   }
   bool bulleOuverte = false;
   AfFin? fin;
@@ -68,10 +75,12 @@ class AfPoste extends ChangeNotifier {
   /// Nouvelle connexion. Déjà autorisée à l'arrivée = entrée par le mot de passe du poste (sans surveillance).
   void arrivee(Client c, {required bool nouvelle}) {
     if (!nouvelle) return;
-    if (c.name.startsWith(marqueAccesPerso)) {
+    final perso = _lireAccesPerso(c.name);
+    if (perso != null) {
       // Télétravail : le collaborateur travaille sur son propre poste, écran masqué ; ni avis « sans surveillance »,
-      // ni intervention d'AF Informatique
-      _persos[c.id] = c.name.substring(marqueAccesPerso.length);
+      // ni intervention d'AF Informatique. Noté dans le journal des accès d'AF-Nexus.
+      _persos[c.id] = perso.$2;
+      afSignalerJournal('teletravail_debut', moyen: perso.$1);
       _debuts[c.id] = DateTime.now();
       bulleOuverte = false;
       _annulerFin();
@@ -102,11 +111,13 @@ class AfPoste extends ChangeNotifier {
     _debuts[c.id] = DateTime.now();
     _demandes.remove(c.id);
     bulleOuverte = false;
+    if (_collegues.containsKey(c.id)) afSignalerJournal('aide_acceptee', demandeur: c.peerId);
   }
 
-  void refusee(Client c) {
+  /// `delai` : personne n'a répondu dans le temps imparti.
+  void refusee(Client c, {bool delai = false}) {
     _demandes.remove(c.id);
-    _collegues.remove(c.id);
+    if (_collegues.remove(c.id) != null) afSignalerJournal('aide_refusee', demandeur: c.peerId, delai: delai);
   }
 
   /// Session terminée (par le technicien ou par le poste) : avis de fin pendant 10 s.
@@ -118,6 +129,8 @@ class AfPoste extends ChangeNotifier {
     final parPoste = _arretesParPoste.remove(c.id);
     final collegue = _collegues.remove(c.id);
     final perso = _persos.remove(c.id);
+    if (perso != null) afSignalerJournal('teletravail_fin');
+    if (collegue != null && c.authorized) afSignalerJournal('aide_fin', demandeur: c.peerId);
     if (!c.authorized || debut == null) return;
     // Dernière intervention affichée dans la fenêtre d'AF-Remote du poste (transparence) : ni l'aide d'un collègue
     // ni un accès personnel (télétravail) n'en sont
@@ -371,7 +384,7 @@ class _DemandeState extends State<_Demande> {
   void _repondre(bool accord) {
     _minuteur?.cancel();
     final c = widget.client;
-    if (!accord) AfPoste.instance.refusee(c);
+    if (!accord) AfPoste.instance.refusee(c, delai: _restant <= 0);
     gFFI.serverModel.sendLoginResponse(c, accord);
   }
 
