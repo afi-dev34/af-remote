@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/af/af_poste_gere.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -13,6 +14,8 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
+import 'package:flutter_hbb/af/af_accueil.dart';
+import 'package:flutter_hbb/af/af_journal.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -59,6 +62,21 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    // AF-Remote : écran principal dessiné de zéro (lib/af), le moteur RustDesk ne fournit que les données
+    if (!isIncomingOnly && !bind.isOutgoingOnly()) {
+      // Poste d'un cabinet géré par AF-Nexus : fenêtre simple pour le cabinet (af/af_poste_gere.dart)
+      AfPosteGere.demarrer();
+      return _buildBlock(
+          child: Obx(() => AfPosteGere.gere.value
+              ? const AfAccueilPoste()
+              : AfAccueil(
+                  bandeau: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+                  ),
+                  journal: SourceJournalCentrale(),
+                )));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,6 +87,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       ],
     ));
   }
+
+
 
   Widget _buildBlock({required Widget child}) {
     return buildRemoteBlock(
@@ -130,7 +150,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       value: gFFI.serverModel,
       child: Container(
         width: isIncomingOnly ? 280.0 : 200.0,
-        color: Theme.of(context).colorScheme.background,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF0A0C10)
+            : Theme.of(context).colorScheme.background,
         child: Stack(
           children: [
             Column(
@@ -236,6 +258,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                         readOnly: true,
                         decoration: InputDecoration(
                           border: InputBorder.none,
+                          filled: false,
                           contentPadding: EdgeInsets.only(top: 10, bottom: 10),
                         ),
                         style: TextStyle(
@@ -333,6 +356,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                             readOnly: true,
                             decoration: InputDecoration(
                               border: InputBorder.none,
+                              filled: false,
                               contentPadding:
                                   EdgeInsets.only(top: 14, bottom: 10),
                             ),

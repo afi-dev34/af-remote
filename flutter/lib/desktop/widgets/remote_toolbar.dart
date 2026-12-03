@@ -1,3 +1,5 @@
+import '../../af/af_session.dart';
+import '../../af/af_style.dart';
 import 'dart:convert';
 import 'dart:async';
 
@@ -339,7 +341,7 @@ class _ToolbarTheme {
   static const double buttonSize = 32;
   static const double buttonHMargin = 2;
   static const double buttonVMargin = 6;
-  static const double iconRadius = 8;
+  static const double iconRadius = 16;
   static const double elevation = 3;
 
   static double dividerSpaceToAction = isWindows ? 8 : 14;
@@ -350,8 +352,15 @@ class _ToolbarTheme {
       : EdgeInsets.fromLTRB(6, 14, 6, 14);
   static const double menuButtonBorderRadius = 3.0;
 
-  static Color borderColor(BuildContext context) =>
-      MyTheme.color(context).border3 ?? MyTheme.border;
+  static Color borderColor(BuildContext context) => AfCouleurs.bordFort;
+
+  /// Fond d'un bouton de la barre : transparent, graphite au survol ; le rouge reste réservé à l'arrêt.
+  static Color fondBouton(Color couleur, bool survol) {
+    if (couleur == redColor || couleur == hoverRedColor) return survol ? hoverRedColor : redColor;
+    return survol ? AfCouleurs.carteSurvol : Colors.transparent;
+  }
+
+  static const Color icone = Color(0xFFC7CEDA);
 
   static Color? dividerColor(BuildContext context) =>
       MyTheme.color(context).divider;
@@ -803,6 +812,8 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
   Widget _buildToolbar(
       BuildContext context, _ToolbarEdge edge, bool isHorizontal) {
     final List<Widget> toolbarItems = [];
+    // AF-Remote : avatar, chronomètre et pause en tête de la barre
+    toolbarItems.add(AfBlocChrono(id: widget.id, ffi: widget.ffi));
     toolbarItems.add(_PinMenu(state: widget.state));
     toolbarItems.add(Obx(() {
       final privacyModeState = PrivacyModeState.find(widget.id);
@@ -851,25 +862,22 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
-    toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
-    final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));
+    toolbarItems.add(AfBoutonTerminer(id: widget.id, ffi: widget.ffi));
+    // Barre en pastille AF-Remote (graphite, bord fin)
+    final toolbarBorderRadius = BorderRadius.all(Radius.circular(isHorizontal ? 999 : 24));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
     // (perpendicular to the dock edge, so the handle hangs off the interior face).
     final innerAxis = isHorizontal ? Axis.horizontal : Axis.vertical;
     final outerAxis = isHorizontal ? Axis.vertical : Axis.horizontal;
     final spacer = isHorizontal
-        ? SizedBox(width: _ToolbarTheme.buttonHMargin * 2)
-        : SizedBox(height: _ToolbarTheme.buttonHMargin * 2);
+        ? SizedBox(width: _ToolbarTheme.buttonHMargin * 3)
+        : SizedBox(height: _ToolbarTheme.buttonHMargin * 3);
     final toolbarMaterial = Material(
-      elevation: _ToolbarTheme.elevation,
-      shadowColor: MyTheme.color(context).shadow,
+      elevation: 12,
+      shadowColor: Colors.black,
       borderRadius: toolbarBorderRadius,
-      color: Theme.of(context)
-          .menuBarTheme
-          .style
-          ?.backgroundColor
-          ?.resolve(MaterialState.values.toSet()),
+      color: const Color(0xF0151922),
       child: SingleChildScrollView(
         scrollDirection: innerAxis,
         child: Theme(
@@ -3060,7 +3068,7 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
     final icon = widget.icon ??
         SvgPicture.asset(
           widget.assetName!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          colorFilter: ColorFilter.mode(_ToolbarTheme.icone, BlendMode.srcIn),
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
@@ -3084,7 +3092,7 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
                     decoration: BoxDecoration(
                       borderRadius:
                           BorderRadius.circular(_ToolbarTheme.iconRadius),
-                      color: hover ? widget.hoverColor : widget.color,
+                      color: _ToolbarTheme.fondBouton(widget.color, hover),
                     ),
                     child: icon)),
           )),
@@ -3145,7 +3153,7 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
     final icon = widget.icon ??
         SvgPicture.asset(
           widget.svg!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          colorFilter: ColorFilter.mode(_ToolbarTheme.icone, BlendMode.srcIn),
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
@@ -3167,7 +3175,7 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
                         decoration: BoxDecoration(
                           borderRadius:
                               BorderRadius.circular(_ToolbarTheme.iconRadius),
-                          color: hover ? widget.hoverColor : widget.color,
+                          color: _ToolbarTheme.fondBouton(widget.color, hover),
                         ),
                         child: icon))),
             menuChildren: widget

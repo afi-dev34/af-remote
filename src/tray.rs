@@ -28,7 +28,7 @@ fn make_tray() -> hbb_common::ResultType<()> {
     use hbb_common::anyhow::Context;
     use tao::event_loop::{ControlFlow, EventLoopBuilder};
     use tray_icon::{
-        menu::{Menu, MenuEvent, MenuItem},
+        menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
         TrayIcon, TrayIconBuilder, TrayIconEvent as TrayEvent,
     };
 
@@ -64,9 +64,23 @@ fn make_tray() -> hbb_common::ResultType<()> {
     let mut event_loop = EventLoopBuilder::new().build();
 
     let tray_menu = Menu::new();
-    let hide_stop_service = crate::ui_interface::get_builtin_option(
-        keys::OPTION_HIDE_STOP_SERVICE,
-    ) == "Y";
+    // AF-Remote : réglages posés par l'agent AF-Nexus, lus auprès du service. Juste après l'ouverture de session,
+    // le service peut ne pas encore répondre : on réessaie quelques secondes avant de construire le menu.
+    let mut af_options = crate::ipc::get_options();
+    for _ in 0..6 {
+        if af_options.contains_key("af-poste-gere") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        af_options = crate::ipc::get_options();
+    }
+    let af_oui = |k: &str| af_options.get(k).map(|v| v == "Y").unwrap_or(false);
+    let af_gere = af_oui("af-poste-gere");
+    // Sur un poste verrouillé par AF-Nexus, pas d'arrêt du service depuis la barre des tâches
+    // (sinon plus de dépannage possible).
+    let hide_stop_service = af_gere
+        || af_oui("af-reglages-verrouilles")
+        || crate::ui_interface::get_builtin_option(keys::OPTION_HIDE_STOP_SERVICE) == "Y";
     // The tray icon is only shown when the service is running, so we don't need to check
     // the `stop-service` option here.
     let quit_i = if !hide_stop_service {
@@ -74,8 +88,33 @@ fn make_tray() -> hbb_common::ResultType<()> {
     } else {
         None
     };
-    let open_i = MenuItem::new(translate("Open".to_owned()), true, None);
-    if let Some(quit_i) = &quit_i {
+    // Poste géré : menu d'AF-Remote (numéro de poste, informations), sans « Quitter ». Le code AF-Remote n'est jamais
+    // montré sur un poste de parc : la personne donne le numéro de poste, le technicien retrouve le poste dans AF-Nexus.
+    let af_numero = af_options.get("af-poste-numero").cloned().unwrap_or_default();
+    let open_i = MenuItem::new(
+        if af_gere { "Ouvrir AF-Remote".to_owned() } else { translate("Open".to_owned()) },
+        true,
+        None,
+    );
+    let infos_i = MenuItem::new("Informations", true, None);
+    if af_gere {
+        let entete = MenuItem::new(
+            if af_numero.is_empty() { "AF-Remote · prêt".to_owned() } else { format!("AF-Remote · poste n° {}", af_numero) },
+            false,
+            None,
+        );
+        let pied = MenuItem::new("Géré par AF Informatique", false, None);
+        tray_menu
+            .append_items(&[
+                &entete,
+                &PredefinedMenuItem::separator(),
+                &open_i,
+                &infos_i,
+                &PredefinedMenuItem::separator(),
+                &pied,
+            ])
+            .ok();
+    } else if let Some(quit_i) = &quit_i {
         tray_menu.append_items(&[&open_i, quit_i]).ok();
     } else {
         tray_menu.append_items(&[&open_i]).ok();
@@ -188,7 +227,9 @@ fn make_tray() -> hbb_common::ResultType<()> {
         }
 
         if let Ok(event) = menu_channel.try_recv() {
-            if let Some(quit_i) = &quit_i {
+            if event.id == open_i.id() && quit_i.is_none() {
+                open_func();
+            } else if let Some(quit_i) = &quit_i {
                 if event.id == quit_i.id() {
                     /* failed in windows, seems no permission to check system process
                     if !crate::check_process("--server", false) {
@@ -219,8 +260,10 @@ fn make_tray() -> hbb_common::ResultType<()> {
                 } else if event.id == open_i.id() {
                     open_func();
                 }
-            } else if event.id == open_i.id() {
-                open_func();
+            }
+            if event.id == infos_i.id() {
+                // Ouvre AF-Remote sur la fenêtre Informations (lien traité par l'interface Flutter).
+                crate::run_me(vec![format!("{}af-infos", crate::get_uri_prefix())]).ok();
             }
         }
 

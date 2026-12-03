@@ -1,0 +1,245 @@
+# Journal — AF-Remote
+
+AF-Remote est la prise en main à distance d'AF Informatique, basée sur le client open source
+[RustDesk](https://github.com/rustdesk/rustdesk) (licence AGPL-3.0, voir `LICENCE`). Ce dépôt est public, comme
+l'exige la licence.
+
+## État actuel
+
+- **Base** : RustDesk 1.5.3 (branche `main` = version d'origine, sans modification).
+- **Dépôts** : ce dépôt (client Mac et Windows, public) ; `af-remote-central` (centrale : comptes des techniciens,
+  carnet d'adresses, journal des prises en main, privé) ; serveurs de mise en relation et de relais sur le serveur
+  AF Informatique.
+- **Branches** : `upstream` = RustDesk d'origine ; on travaille sur `dev`, `main` est publiée sur demande.
+- **Validé en vrai (2026-12-01)** : prise en main du PC de dev depuis le Mac par les serveurs d'AF Informatique,
+  y compris l'écran de connexion Windows après déconnexion et après redémarrage.
+- **Compilation Mac** : `af/compiler-mac.sh` (macOS 15.6 minimum, Apple Silicon) → `AF-Remote.app`.
+- **Marque et serveurs (étape 1)** : nom AF-Remote, identifiant `com.afinformatique.af-remote`, icône, logo, lien
+  `af-remote://`, serveur `remote.af-informatique.com` et sa clé écrits dans l'application (module `hbb_common` :
+  copie `afi-dev34/hbb_common`, branche `af-remote`), centrale `https://remote.af-informatique.com` par défaut.
+- **Interface AF-Remote (2026-12-02)** : écrans redessinés de zéro en Flutter d'après la maquette « graphite et vert
+  signal » (`flutter/lib/af/`) : tableau de bord (codes, grande barre de connexion, récents, dossiers, temps
+  d'intervention du jour lu sur la centrale), page Compte (photo de profil envoyée à la centrale), réglages et barre
+  d'onglets à la charte, barre de session en pastille avec chronomètre et pause, fenêtre de fin d'intervention
+  (durée comptée, ticket, ce qui a été fait, envoyés à la centrale).
+- **Côté poste (2026-12-02)** : la fenêtre de RustDesk qui demande l'accord est remplacée par celle d'AF-Remote
+  (`flutter/lib/af/af_poste.dart`, maquettes F, F bis, G, C) : demande avec photo et nom du technicien, compte à
+  rebours de 60 s, droits ; bulle pendant la session (anneau vert = accepté, ambre = sans surveillance) avec
+  « Arrêter » ; avis de fin. Poste géré par AF-Nexus (`af-poste-gere` = `Y`) : droits fixés et phrase « sans
+  surveillance en secours ». À essayer sur le PC de dev.
+- **Validé en vrai (2026-12-02)** : accord, attente avec compte à rebours, « Sans surveillance » remis par AF-Nexus,
+  installation et mises à jour depuis License Vault, fenêtre « vitrine » du poste géré (numéro de poste, sans code),
+  menu de l'icône, mode confidentialité (mode 1) avec l'image AF-Remote en français. Version Windows publiée dans
+  License Vault (télétravail compris).
+- **Codé, essai complet à faire** : télétravail de bout en bout (invitation, mot de passe personnel ou code par e-mail,
+  entrée sans accord, écran masqué, Ctrl + P bloqué, verrouillage à la fin) ; pastille « Écran masqué » côté technicien
+  et fenêtre « mot de passe ou code » (il faut recompiler AF-Remote Mac : `./af/compiler-mac.sh`).
+- **Bloquant** : aucun. GitHub Actions héritées de RustDesk désactivées sur le dépôt (2026-12-02).
+- **Codé sur `dev` (2026-12-03), à essayer** : entraide entre collègues (bloc « Aider un collègue » dans la vitrine,
+  « Demande d'un collègue » chez le collègue). Il faut la centrale avec la migration 19 et une compilation Windows.
+- **Prochaines étapes** :
+  1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
+  2. Distribution Mac : `compiler-mac.sh` avec signature Developer ID, notarisation et archive à déposer ; app
+     « AF-Remote (Mac) » à déclarer dans License Vault (pas de Sparkle dans AF-Remote : pas de mise à jour automatique
+     sans chantier à part) ; lien Mac sur la page de télétravail.
+  3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
+  4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
+---
+
+## 2026-12-03 — Entraide entre collègues
+**Auteur :** Alexandre
+**Fait :** vitrine du poste géré (`af_poste_gere.dart`) : bloc « Aider un collègue » quand l'option est cochée dans
+AF-Nexus (`af-entraide`, `af-entraide-jeton`) ; `af_entraide.dart` lit la liste des postes du cabinet sur AF-Nexus
+chaque minute (point vert ou « Éteint », nom du collaborateur, numéro, poste, fonction ; jamais de code) et, sur
+« Prendre la main », reçoit le code du poste visé et ouvre la session sans mot de passe, avec la présentation du poste
+(`entraide: 1`). Fenêtre d'attente et refus : pas de « Sans surveillance » ni de mot de passe en entraide. Poste du
+collègue (`af_poste.dart`) : la demande est vérifiée auprès d'AF-Nexus (code du poste et code du demandeur) ; si c'est un
+collègue, « Demande d'un collègue », son nom, sa fonction et son poste, refus automatique sans réponse (jamais de
+secours), bulle « Aide en cours », avis « Aide de … ». L'aide d'un collègue ne compte pas comme « Dernière
+intervention ». Pas d'écran masqué (seul le télétravail masque l'écran).
+**À suivre :** essai réel ; un accès personnel (télétravail) ne doit pas non plus compter comme « Dernière intervention ».
+
+## 2026-12-02 — Écran masqué : image en français, Ctrl + P bloqué en télétravail, pastille côté technicien
+**Auteur :** Alexandre
+**Fait :** mode confidentialité essayé en vrai sur le PC de dev (mode 1) : l'écran du poste est couvert, le technicien
+voit toujours le bureau. Image affichée sur le poste remplacée par celle d'AF-Remote en français
+(`af/ecran-masque.png` : « Poste utilisé à distance », logo, coordonnées), intégrée à `WindowInjection.dll` par
+`af/compiler-windows.ps1` (composant reconstruit quand l'image change ; outils Visual Studio 2022). Pendant un accès
+personnel, Ctrl + P ne retire plus le masque (`AF_SORTIE_LOCALE_INTERDITE`) ; il reste possible pour une intervention de
+technicien. Côté technicien : pastille « Écran masqué » dans la barre de session et en bas à gauche de l'écran du poste
+(visible barre repliée). GitHub Actions héritées de RustDesk désactivées sur le dépôt (échecs nocturnes).
+**À suivre :** compiler sur le PC et vérifier l'image, la pastille et le télétravail de bout en bout.
+
+## 2026-12-02 — Télétravail : accès personnel sur le poste et fenêtre chez le collaborateur (maquettes N et O)
+**Auteur :** Alexandre
+**Fait :** sur le poste (`src/server/connection.rs`) : si `af-teletravail` = Y et qu'un mot de passe arrive, il est
+d'abord comparé aux empreintes posées par l'agent AF-Nexus : `af-acces-perso` (mot de passe personnel) puis
+`af-acces-code` (« empreinte-expiration », code à usage unique, effacé dès qu'il a servi). Réussite : entrée sans demande
+d'accord, écran du poste masqué (mode confidentialité déclenché par le poste, refus de le retirer à distance), session
+Windows verrouillée à la fin. Échec : compté dans la protection contre les essais de RustDesk (en mode « accord »,
+réponse « mot de passe incorrect »). Chez le collaborateur (`af/af_teletravail.dart`) : au clic sur « Prendre la main »,
+AF-Remote demande à AF-Nexus (`/api/teletravail/poste`) si le code est celui d'un poste en télétravail ; si oui, fenêtre
+« Mot de passe ou code », « Recevoir un code par e-mail », « Changer ma façon de me connecter », « Demander l'accord à
+la personne devant le poste ». AF-Nexus injoignable : connexion habituelle.
+**Décisions :** le secret est vérifié par le poste lui-même ; la demande à AF-Nexus ne transmet que le code du poste.
+**À suivre :** compiler et essayer sur le PC (partie Windows de l'écran masqué non compilée sur le Mac) ; écran masqué
+personnalisé (texte de la maquette O) ; ne pas compter un accès personnel comme « dernière intervention ».
+
+## 2026-12-02 — Poste de parc : numéro de poste à la place du code (maquette M)
+**Auteur :** Alexandre
+**Fait :** sur un poste géré, la vitrine n'affiche plus le code AF-Remote ni « Copier » : à la place, le numéro de poste
+du cabinet en grand (« POSTE N° 12 », réglage `af-poste-numero` posé par l'agent) et « Cabinet, poste 12 suffit ». Sans
+numéro (centrale antérieure) : « Appelez AF Informatique ». Menu de l'icône : « AF-Remote · poste n° 12 », plus de
+« Copier le code de l'ordinateur ». Compilation Rust vérifiée sur le Mac.
+**Décisions (Alexandre) :** le technicien retrouve le poste dans AF-Nexus par le numéro ; le code reste visible dans
+AF-Nexus seulement.
+**À suivre :** télétravail (code par e-mail ou mot de passe personnel, écran masqué) et entraide entre collègues.
+
+## 2026-12-02 — Attente de l'accord : à qui s'adresse le technicien
+**Auteur :** Alexandre
+**Fait :** quand AF-Nexus ouvre la prise en main, le lien porte aussi le nom du poste, le cabinet et le collaborateur
+du poste (`af-remote://connect/<code>?poste=…&cabinet=…&collab=…&fonction=…&tel=…`). AF-Remote les transmet à la
+fenêtre de session (`--af-presentation`, `af_presentation`) et les affiche dans l'attente de l'accord : carte avec les
+initiales, « Marie Dupont · Secrétariat », puis cabinet, poste et téléphone. Sans collaborateur : cabinet et poste.
+Connexion par code saisi : rien de plus. Sur le poste, la fenêtre « vitrine » affiche le nom choisi dans AF-Nexus
+(réglage `af-poste`, sans changement côté AF-Remote).
+**Décisions :** textes limités à 100 caractères, sans caractère de contrôle ; gardés en mémoire de la fenêtre de session
+seulement, comme le mot de passe de secours.
+**À suivre :** compiler AF-Remote sur le Mac du technicien pour l'essayer, après publication de la centrale (migration 16).
+
+## 2026-12-02 — Poste géré : menu de la barre des tâches (maquette J)
+**Auteur :** Alexandre
+**Fait :** sur un poste géré, le menu de l'icône AF-Remote reprend la maquette J : en-tête « AF-Remote · prêt » avec
+le code par groupes de trois, « Ouvrir AF-Remote », « Copier le code de l'ordinateur », « Informations », puis
+« Géré par AF Informatique » (grisé). Pas d'« Arrêter le service ». « Informations » ouvre AF-Remote par le lien
+`af-remote://af-infos`, qui affiche la fenêtre Informations (aussi quand AF-Remote n'était pas lancé). Poste non
+géré : menu de RustDesk inchangé.
+**Décisions :** réglages lus auprès du service, avec jusqu'à 3 s de nouvelles tentatives à l'ouverture de session
+(le service peut ne pas répondre tout de suite) ; code copié sans espaces. Compilation Rust vérifiée sur le Mac.
+**À suivre :** compiler sur le PC et vérifier le menu (clic droit sur l'icône) ; un changement de « géré » demande
+de relancer l'icône (fait à chaque installation ou mise à jour).
+
+## 2026-12-02 — Poste géré : version « vitrine » (maquette K, validée)
+**Auteur :** Alexandre
+**Fait :** fenêtre du poste géré redessinée d'après la proposition A choisie par Alexandre : logo AF-Remote en grand
+avec halo, « Suivi par AF Informatique », cabinet et poste à gauche ; filigrane (trame de points, halo vert, vague du
+logo) dessiné par `_FiligraneAfRemote` ; code en tuiles de trois chiffres avec « Copier », carte téléphone, pastilles
+d'état et de dernière intervention, règle du contrat. Taille 780 × 600 appliquée 1,5 s après l'ouverture (le moteur
+remettait la taille enregistrée juste après notre premier réglage).
+
+## 2026-12-02 — Fenêtre d'un poste géré (maquettes I et J)
+**Auteur :** Alexandre
+**Fait :** `af/af_poste_gere.dart` : quand l'agent AF-Nexus a posé `af-poste-gere` = `Y`, la fenêtre principale devient
+celle du cabinet : « Suivi par AF Informatique », cabinet et poste, code en grand avec « Copier », téléphone et e-mail
+d'AF Informatique, état, dernière intervention (notée par la bulle à chaque fin de session, fichier
+`%APPDATA%\AF-Remote\af-derniere-intervention.json`), règle du contrat selon le mode, « Informations » en lecture seule
+(mode, droits, mot de passe jamais affiché, version, serveur). Réglages relus toutes les 5 s. Poste verrouillé : bouton
+Réglages masqué, « Arrêter le service » retiré du menu de la barre des tâches (`src/tray.rs`).
+**Décisions (Alexandre) :** coordonnées modifiables depuis AF-Nexus ; dernière intervention affichée (transparence).
+**À suivre :** essai sur le PC de dev après compilation et publication de la centrale (agent 0.9.6).
+
+## 2026-12-02 — Numéro de version propre à AF-Remote
+**Auteur :** Alexandre
+**Fait :** la compilation Windows écrit `af-version.txt` à côté d'`AF-Remote.exe` : version de RustDesk + nombre de
+commits (« 1.5.3.11690 »), recopié à l'installation (XCOPY du dossier). L'agent AF-Nexus 0.9.5 le remonte ; l'archive et
+la version à indiquer dans License Vault l'utilisent.
+**Décisions :** la version de RustDesk (Cargo.toml, 1.5.3) reste inchangée : elle sert aux échanges entre clients et
+serveurs RustDesk. Le nombre de commits augmente tout seul, rien à penser avant de publier.
+
+## 2026-12-02 — Archive pour License Vault déposée depuis la session normale
+**Auteur :** Alexandre
+**Fait :** le script du bureau prépare `AF-Remote-<version>-<commit>.zip` (34 Mo) ; le dépôt sur le serveur local se
+fait ensuite hors administrateur (`af/deposer-archive-windows.ps1`, lancé par le raccourci après la partie
+administrateur).
+**Décisions :** en administrateur, Windows ne voit ni le lecteur W: ni l'identifiant du partage (accès invité refusé,
+à juste titre) : on ne contourne pas, on dépose depuis la session de l'utilisateur.
+
+## 2026-12-02 — Mot de passe de secours remis par AF-Nexus
+**Auteur :** Alexandre
+**Fait :** lien `af-remote://connect/<code>?secours=…` : le mot de passe du poste (remis par AF-Nexus au clic sur
+« Prendre la main ») est transmis à la fenêtre de session (`af_secours`, `af/af_secours.dart`) et gardé en mémoire
+seulement ; l'accord est demandé d'abord, et « Sans surveillance » (après 60 s sans réponse ou refus par délai) entre
+avec lui sans rien taper. `?password=…` garde son sens (entrée directe, mode « sans surveillance »). Le lien
+« Entrer avec le mot de passe du poste » pendant l'attente n'apparaît que sans mot de passe de secours.
+**À suivre :** lire `af-reglages-verrouilles` sur le poste (masquer les réglages) ; installation depuis AF-Nexus.
+
+## 2026-12-02 — Attente de l'accord côté technicien, photo sur le poste
+**Auteur :** Alexandre
+**Fait :** premier essai réel sur le PC de dev concluant (demande, bulle, avis). Corrections : la photo du technicien
+arrive en image intégrée (`data:image/…`) et s'affiche maintenant (`buildAvatarWidget`). Côté technicien,
+« Mot de passe requis » est remplacé par « En attente de l'accord » (`af/af_attente.dart`) : anneau et compte à
+rebours de 60 s comme sur le poste, « Annuler la demande », lien « Entrer avec le mot de passe du poste ». Si le
+poste refuse (clic ou délai), « Demande refusée » ou « Pas de réponse en 60 s » avec « Redemander » et
+« Sans surveillance » (reconnexion puis mot de passe du poste).
+**À suivre :** mot de passe du poste fourni par AF-Nexus (plus de saisie) ; mode géré posé par l'agent.
+
+## 2026-12-02 — Fenêtre d'acceptation et bulle côté poste
+**Auteur :** Alexandre
+**Fait :** nouveau `af/af_poste.dart` à la place du gestionnaire de connexions de RustDesk (onglets, panneau de
+droits) : demande de prise en main (photo et nom venus du compte du technicien, anneau de 60 s autour de la photo,
+refus automatique à 0, Échap = Refuser, aucun bouton par défaut), droits cochables ou fixés si le poste est géré par
+AF-Nexus, bulle réduite déplaçable (photo + chronomètre) qui s'ouvre au clic (« Arrêter »), avis « connecté sans
+surveillance » avec « Compris », avis de fin 10 s. `ServerModel` prévient `AfPoste` (arrivée, accord, départ) ; la
+fenêtre ne se réduit plus 3 s après l'accord et ne se ferme qu'après l'avis de fin.
+**Décisions :** politique des cabinets décidée avec Alexandre : « accord d'abord, sans surveillance en secours »
+(pas de réponse en 60 s ou écran de connexion Windows ; un refus est respecté), réglée dans AF-Nexus et posée par
+l'agent (`af-poste-gere`, droits, mot de passe du poste). Pas de mention « compte vérifié » tant que le poste ne
+peut pas vérifier lui-même l'identité du technicien (nom envoyé par l'application du technicien).
+Sur le PC de dev, raccourci du bureau « AF-Remote - compiler et installer.cmd » : met le dépôt à jour (dev),
+lance `af/compiler-et-installer-windows.ps1` en administrateur (compilation, `--silent-install`, attente du service,
+lancement), journal `C:\dev\af-outils\compiler-et-installer.log`.
+**À suivre :** essai sur le PC de dev ; « Écrire » (discussion) dans la bulle ; vérification de l'identité du
+technicien par une signature de la centrale ; politique posée par l'agent AF-Nexus ; bouton « Sans surveillance »
+côté technicien après 60 s sans réponse.
+
+## 2026-12-02 — Barre de session, chronomètre et fin d'intervention
+**Auteur :** Alexandre
+**Fait :** tableau de bord refait de zéro d'après la maquette (`af/af_accueil.dart`, styles `af/af_style.dart`, polices
+Inter et Space Grotesk intégrées) ; journal du jour lu sur la centrale (`af/af_journal.dart`). Réglages : colonne et
+en-têtes de page, cartes, interrupteurs, boutons graphite ; barre d'onglets de 40 px en pastilles. Compte : carte du
+technicien, photo recadrée au carré (256 px) et envoyée à la centrale (`af/af_compte.dart`). Session : la barre de
+RustDesk devient une pastille graphite qui commence par l'avatar, le voyant et le chronomètre (pause possible) et finit
+par « Terminer » (`af/af_session.dart`) ; la fenêtre « Intervention terminée » montre la durée comptée et la plage,
+demande le ticket et ce qui a été fait, puis envoie le tout à la centrale avant de couper.
+**Décisions :** le chrono part quand le poste a accepté (informations du poste reçues), pas pendant l'attente ; le
+temps passé dans la fenêtre de fin compte comme une pause, pour que la durée comptée reste celle affichée au clic ;
+la durée de référence reste celle mesurée par la centrale. Menus de RustDesk gardés (écrans, qualité, clavier,
+discussion…) mais habillés à la charte.
+**À suivre :** bulle chez le client, écran d'ouverture, postes et dossiers, tri des réglages.
+
+## 2026-12-01 — Étape 1 : un vrai AF-Remote
+**Auteur :** Alexandre
+**Fait :** `hbb_common` passe sur la copie `afi-dev34/hbb_common` (branche `af-remote`) : `APP_NAME` = AF-Remote,
+serveur de mise en relation `remote.af-informatique.com` et sa clé publique, adresse de la centrale. Client : centrale
+d'AF Informatique en API par défaut (au lieu du port 21114), nom du produit et identifiant Mac
+`com.afinformatique.af-remote`, schéma `af-remote://`, icône Mac tirée du logo officiel, logo horizontal clair / sombre
+et icône dans `flutter/assets`, fabrication Mac et image disque au nom d'AF-Remote.
+**Décisions :** nom différent de « RustDesk » = mode « client personnalisé » prévu par RustDesk (pas de vérification de
+mise à jour chez RustDesk, interface adaptée) ; noms internes (binaire `rustdesk`, préfixe `com.carriez` des services
+Mac) laissés tels quels pour garder les mises à jour de RustDesk faciles à reprendre.
+**À suivre :** essai sur le Mac, compilation Windows, habillage vert, bulle.
+
+## 2026-12-01 — Première compilation Mac et essai réel
+**Auteur :** Alexandre
+**Fait :** outils installés sur le Mac (Flutter 3.44.9 à part, Rust 1.81, générateur du pont 1.80.1, vcpkg et ses
+bibliothèques, Homebrew llvm / gnu-sed / libsodium / create-dmg). Compilation de RustDesk 1.5.3 sans modification
+pour Mac Apple Silicon. Sur le PC de dev : installeur officiel RustDesk 1.5.3 (empreinte SHA-256 vérifiée, service
+installé), branché sur `remote.af-informatique.com` avec la clé du serveur. Essai d'Alexandre : prise en main,
+puis écran de connexion après fermeture de session et après redémarrage du PC : tout fonctionne.
+**Décisions :** minimum **macOS 15.6** (règle pour toutes les applications Mac d'Alexandre) ; libsodium de Homebrew
+(la compilation de `libsodium-sys` en parallèle échouait) ; adaptations Flutter 3.44 de RustDesk appliquées
+seulement le temps de la compilation (`af/compiler-mac.sh`) ; signature cohérente de tous les modules (sinon macOS
+refuse de lancer l'application).
+**À suivre :** maquettes, centrale, marque AF-Remote.
+
+## 2026-12-01 — Dépôt AF-Remote créé sur la base de RustDesk 1.5.3
+**Auteur :** Alexandre
+**Fait :** l'ancien AF-Remote (Mac 3.0.6, PC 3.0.8, serveur `signaling.js`) est abandonné après l'état des lieux
+(failles de sécurité, version de production absente de Git) ; anciens dépôts supprimés de GitHub, copies locales
+gardées hors ligne. Nouveau dépôt public `afi-dev34/af-remote` à partir de RustDesk 1.5.3 (historique complet gardé
+pour récupérer les corrections de RustDesk), dépôt d'origine branché sous le nom `upstream`.
+**Décisions :** base RustDesk plutôt que tout refaire : moteur éprouvé (Windows et Mac dans les deux sens, accès sans
+surveillance vérifié par le poste, écran de connexion, chiffrement de bout en bout, fichiers) ; nos modifications
+restent petites et regroupées pour suivre facilement les versions de RustDesk ; le nom et le logo RustDesk seront
+remplacés par ceux d'AF-Remote.
+**À suivre :** première compilation et essais.

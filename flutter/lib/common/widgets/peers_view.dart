@@ -192,8 +192,8 @@ class _PeersViewState extends State<_PeersView>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.sentiment_very_dissatisfied_rounded,
-                  color: Theme.of(context).tabBarTheme.labelColor,
+                  Icons.devices_rounded,
+                  color: MyTheme.accent.withOpacity(0.55),
                   size: 40,
                 ).paddingOnly(bottom: 10),
                 Text(

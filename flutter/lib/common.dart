@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'package:flutter_hbb/af/af_poste_gere.dart' show AfPosteGere;
+import 'package:flutter_hbb/af/af_secours.dart' show AfPresentation;
 import 'dart:convert';
 import 'dart:math';
 
@@ -181,10 +184,10 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
   );
 
   static final dark = ColorThemeExtension(
-    border: Color(0xFF555555),
+    border: Color(0xFF2E3646),
     border2: Color(0xFFE5E5E5),
     border3: Colors.white24,
-    highlight: Color(0xFF3F3F3F),
+    highlight: Color(0xFF1C212B),
     drag_indicator: Colors.grey,
     shadow: Colors.grey,
     errorBannerBg: Color(0xFF470F2D),
@@ -249,16 +252,16 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
-  static const Color canvasColor = Color(0xFF212121);
+  static const Color accent = Color(0xFF22D3A6);
+  static const Color accent50 = Color(0x7722D3A6);
+  static const Color accent80 = Color(0xAA22D3A6);
+  static const Color canvasColor = Color(0xFF0D0F14);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF00B6F0);
+  static const Color idColor = Color(0xFF22D3A6);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
-  static const Color cmIdColor = Color(0xFF21790B);
+  static const Color cmIdColor = Color(0xFF22D3A6);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF2C8CFF);
+  static const Color button = Color(0xFF22D3A6);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
@@ -430,6 +433,7 @@ class MyTheme {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: MyTheme.accent,
+        foregroundColor: Color(0xFF0D0F14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
         ),
@@ -452,7 +456,7 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: accent, secondary: accent, background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -471,9 +475,9 @@ class MyTheme {
   static ThemeData darkTheme = ThemeData(
     useMaterial3: false,
     brightness: Brightness.dark,
-    hoverColor: Color.fromARGB(255, 45, 46, 53),
-    scaffoldBackgroundColor: Color(0xFF18191E),
-    dialogBackgroundColor: Color(0xFF18191E),
+    hoverColor: Color(0xFF1C212B),
+    scaffoldBackgroundColor: Color(0xFF0D0F14),
+    dialogBackgroundColor: Color(0xFF151922),
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
@@ -483,14 +487,14 @@ class MyTheme {
         borderRadius: BorderRadius.circular(18.0),
         side: BorderSide(
           width: 1,
-          color: Color(0xFF24252B),
+          color: Color(0xFF2E3646),
         ),
       ),
     ),
     scrollbarTheme: scrollbarThemeDark,
     inputDecorationTheme: (isDesktop || isWebDesktop)
         ? InputDecorationTheme(
-            fillColor: Color(0xFF24252B),
+            fillColor: Color(0xFF151922),
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
@@ -509,7 +513,7 @@ class MyTheme {
         color: accent80,
       ),
     ),
-    cardColor: Color(0xFF24252B),
+    cardColor: Color(0xFF151922),
     visualDensity: VisualDensity.adaptivePlatformDensity,
     tabBarTheme: const TabBarTheme(
       labelColor: Colors.white70,
@@ -533,7 +537,7 @@ class MyTheme {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: MyTheme.accent,
-        foregroundColor: Colors.white,
+        foregroundColor: Color(0xFF0D0F14),
         disabledForegroundColor: Colors.white70,
         disabledBackgroundColor: Colors.white10,
         shape: RoundedRectangleBorder(
@@ -560,9 +564,9 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
+      primary: accent,
       secondary: accent,
-      background: Color(0xFF24252B),
+      background: Color(0xFF0A0C10),
     ),
     popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
@@ -577,7 +581,9 @@ class MyTheme {
   );
 
   static ThemeMode getThemeModePreference() {
-    return themeModeFromString(bind.mainGetLocalOption(key: kCommConfKeyTheme));
+    final choix = bind.mainGetLocalOption(key: kCommConfKeyTheme);
+    if (choix.isEmpty) return ThemeMode.dark;
+    return themeModeFromString(choix);
   }
 
   static Future<void> changeDarkMode(ThemeMode mode) async {
@@ -2281,11 +2287,20 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
     return true;
   }
 
+  // AF-Remote : « Informations » depuis le menu de la barre des tâches d'un poste géré.
+  if (args.contains('--af-infos')) {
+    windowOnTop(null);
+    AfPosteGere.infosDemandees.value = true;
+    return true;
+  }
+
   UriLinkType? type;
   String? id;
   String? password;
   String? switchUuid;
   bool? forceRelay;
+  String? afSecours;
+  String? afPresentation;
   var loginMethod = '';
   for (int i = 0; i < args.length; i++) {
     switch (args[i]) {
@@ -2333,6 +2348,14 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
       case '--request-approval':
         loginMethod = 'request-approval';
         break;
+      case '--af-secours':
+        afSecours = args[i + 1];
+        i++;
+        break;
+      case '--af-presentation':
+        afPresentation = args[i + 1];
+        i++;
+        break;
       case '--switch_uuid':
         switchUuid = args[i + 1];
         i++;
@@ -2355,7 +2378,9 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
               loginMethod: loginMethod,
               password: password,
               switchUuid: switchUuid,
-              forceRelay: forceRelay);
+              forceRelay: forceRelay,
+              afSecours: afSecours,
+              afPresentation: afPresentation);
         });
         break;
       case UriLinkType.fileTransfer:
@@ -2417,6 +2442,8 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
   if (uri.authority.isEmpty &&
       uri.path.split('').every((char) => char == '/')) {
     return [];
+  } else if (uri.authority == 'af-infos') {
+    return ['--af-infos'];
   } else if (uri.authority == "connection" && uri.path.startsWith("/new/")) {
     // For compatibility
     command = '--connect';
@@ -2537,6 +2564,12 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
     String? password = param["password"];
     if (password != null) args.addAll(['--password', password]);
     if (requestApproval) args.add('--request-approval');
+    // AF-Remote : « secours » = mot de passe du poste gardé pour « Sans surveillance » (accord demandé d'abord)
+    String? secours = param["secours"];
+    if (secours != null && password == null) args.addAll(['--af-secours', secours]);
+    // AF-Remote : poste, cabinet et collaborateur (AF-Nexus), affichés pendant l'attente de l'accord
+    final presentation = AfPresentation.depuis(param);
+    if (presentation != null) args.addAll(['--af-presentation', jsonEncode(presentation.versParametres())]);
     String? switch_uuid = param["switch_uuid"];
     if (switch_uuid != null) args.addAll(['--switch_uuid', switch_uuid]);
     if (param["relay"] != null) args.add("--relay");

@@ -189,7 +189,9 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
 /// Connection page for connecting to a remote peer.
 class ConnectionPage extends StatefulWidget {
-  const ConnectionPage({Key? key}) : super(key: key);
+  /// AF-Remote : encart « Ce Mac » (code et mot de passe) affiché à droite de l'en-tête.
+  final Widget? encartPoste;
+  const ConnectionPage({Key? key, this.encartPoste}) : super(key: key);
 
   @override
   State<ConnectionPage> createState() => _ConnectionPageState();
@@ -309,11 +311,15 @@ class _ConnectionPageState extends State<ConnectionPage>
         Expanded(
             child: Column(
           children: [
+            if (widget.encartPoste != null)
+              _buildAfRemoteHeader(context).marginOnly(top: 26, right: 24),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Flexible(child: _buildRemoteIDTextField(context)),
+                if (widget.encartPoste != null) widget.encartPoste!.marginOnly(right: 24),
               ],
-            ).marginOnly(top: 22),
+            ).marginOnly(top: 18),
             SizedBox(height: 12),
             Divider().paddingOnly(right: 12),
             Expanded(child: PeerTabPage()),
@@ -377,11 +383,11 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
     var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
       decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
+          color: Theme.of(context).cardColor,
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          border: Border.all(color: MyTheme.color(context).border ?? Theme.of(context).dividerColor)),
       child: Ink(
         child: Column(
           children: [
@@ -454,7 +460,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                           focusNode: fieldFocusNode,
                           style: const TextStyle(
                             fontFamily: 'WorkSans',
-                            fontSize: 22,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.5,
                             height: 1.4,
                           ),
                           maxLines: 1,
@@ -552,18 +560,26 @@ class _ConnectionPageState extends State<ConnectionPage>
               padding: const EdgeInsets.only(top: 13.0),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 SizedBox(
-                  height: 28.0,
+                  height: 40.0,
                   child: ElevatedButton(
                     onPressed: () {
                       onConnect();
                     },
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: MyTheme.accent,
+                        foregroundColor: const Color(0xFF0D0F14),
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        textStyle: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10))),
                     child: Text(translate("Connect")),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  height: 28.0,
-                  width: 28.0,
+                  height: 40.0,
+                  width: 40.0,
                   decoration: BoxDecoration(
                     border: Border.all(color: Theme.of(context).dividerColor),
                     borderRadius: BorderRadius.circular(8),
@@ -659,6 +675,35 @@ class _ConnectionPageState extends State<ConnectionPage>
       ),
     );
     return Container(
-        constraints: const BoxConstraints(maxWidth: 600), child: w);
+        constraints: const BoxConstraints(maxWidth: 820),
+        margin: const EdgeInsets.only(right: 24),
+        child: w);
+  }
+
+  /// AF-Remote : en-tête de l'accueil (maquette « graphite et signal »).
+  Widget _buildAfRemoteHeader(BuildContext context) {
+    final discret = Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7);
+    final titre = Align(
+      alignment: Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Obx(() {
+            final nom = gFFI.userModel.displayNameOrUserName;
+            return Text(
+              nom.isEmpty ? 'AF-Remote · AF Informatique' : 'Bonjour $nom',
+              style: TextStyle(fontSize: 13, color: discret),
+            );
+          }),
+          const SizedBox(height: 4),
+          const Text(
+            'À qui donne-t-on un coup de main ?',
+            style: TextStyle(
+                fontSize: 28, fontWeight: FontWeight.w700, height: 1.15),
+          ),
+        ],
+      ),
+    );
+    return titre;
   }
 }

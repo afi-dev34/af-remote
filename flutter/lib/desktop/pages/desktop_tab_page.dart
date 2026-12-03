@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/af/af_poste_gere.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -96,15 +97,16 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
             backgroundColor: Theme.of(context).colorScheme.background,
             body: DesktopTab(
               controller: tabController,
-              tail: Offstage(
-                offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
+              // AF-Remote : pas de réglages sur un poste verrouillé par AF-Nexus (« Informations » à la place)
+              tail: Obx(() => Offstage(
+                offstage: bind.isIncomingOnly() || bind.isDisableSettings() || AfPosteGere.verrouille.value,
                 child: ActionIcon(
                   message: 'Settings',
                   icon: IconFont.menu,
                   onTap: DesktopTabPage.onAddSetting,
                   isClose: false,
                 ),
-              ),
+              )),
             )));
     return isMacOS || kUseCompatibleUiMode
         ? tabWidget

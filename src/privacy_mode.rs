@@ -93,6 +93,10 @@ pub trait PrivacyMode: Sync + Send {
     }
 }
 
+/// AF-Remote : accès personnel (télétravail) en cours. La personne devant le poste ne peut pas retirer le masque
+/// (Ctrl + P désactivé) ; il revient à la fin de l'accès. Pour une intervention de technicien, Ctrl + P reste possible.
+pub static AF_SORTIE_LOCALE_INTERDITE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 lazy_static::lazy_static! {
     pub static ref DEFAULT_PRIVACY_MODE_IMPL: String = {
         #[cfg(windows)]
