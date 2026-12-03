@@ -12,9 +12,9 @@ l'exige la licence.
   2026-12-03 au soir).
 - **Versions** (`af/version.env`, une par plateforme ; `./af/version.sh suivante mac|windows` avant chaque
   publication, 1.0.9 → 1.1.0) :
-  - **Mac 1.0.4 (4)** : publiée dans License Vault, notarisée, mises à jour par Sparkle (appcast `af-remote`).
-  - **Windows 1.5.7 (4)** publiée dans License Vault (2026-12-03).
-  - **Prêtes à compiler** : Mac **1.0.5 (5)** et Windows **1.5.8 (5)** (admin du parc présenté sur le poste).
+  - **Mac 1.0.5 (5)** : publiée dans License Vault le 2026-12-03 au soir, notarisée, mises à jour par Sparkle
+    (appcast `af-remote`), note de version faite.
+  - **Windows 1.5.8 (5)** publiée dans License Vault le 2026-12-03 au soir.
 - **Compilation** :
   - Mac : `./af/compiler-mac.sh --archive` (Developer ID, notarisation avec le compte Apple de Xcode,
     `AF-Remote.app` sur le Bureau ; License Vault fait le DMG, le ZIP et Sparkle) ;
@@ -26,14 +26,19 @@ l'exige la licence.
   (mot de passe personnel, écran masqué, verrouillage à la fin), **entraide entre deux PC du même cabinet**.
 - **Publié** : entraide entre collègues (liste filtrée par Nexus : postes visibles, postes protégés ; « Demande
   d'un collègue » sur le poste aidé), journal des accès (signaux du poste), outils de session réduits (caméra, terminal et tunnel refusés par le poste), pas de ticket sans compte technicien,
-  nom du collaborateur et « Accès personnel » sur le poste, mode confidentialité jamais repris d'une session à l'autre.
+  nom du collaborateur et « Accès personnel » sur le poste, mode confidentialité jamais repris d'une session à l'autre ;
+  **admin du parc** (contrôle de poste accordé dans AF-Nexus) : jeton `?nexus=` annoncé à la centrale, nom et avatar
+  de l'admin affichés sur le poste (« Admin du parc informatique · cabinet »), jamais de ticket en fin de session.
+- **À essayer en vrai (2026-12-04)** : prise en main par un admin (compte « Technique Unis ») sur le PC de dev :
+  demande avec son nom et son logo, bulle, avis de fin, pas de fenêtre de ticket côté Mac ; entrée sans surveillance.
 - **Bloquant** : la **signature Windows** (certificat en cours d'obtention). Smart App Control (Windows 11 récent)
   bloque AF-Remote non signé (`window_manager_plugin.dll`) : constaté sur le PC Falcon le 2026-12-03 ; indispensable
   avant d'installer chez des clients.
 - **Prochaines étapes** :
-  1. Signature Windows dès réception du certificat (dans `compiler-windows.ps1`), et vérification de la signature
+  1. Essai de l'admin du parc (voir plus haut).
+  2. Signature Windows dès réception du certificat (dans `compiler-windows.ps1`), et vérification de la signature
      par l'agent avant installation.
-  2. Mis de côté (sur demande seulement) : échecs de connexion dans le journal, export CSV.
+  3. Mis de côté (sur demande seulement) : échecs de connexion dans le journal, export CSV.
 
 ---
 
