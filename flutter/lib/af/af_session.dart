@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:flutter_hbb/common/shared_state.dart' show PrivacyModeState;
 
 import '../utils/http_service.dart' as http;
+import 'af_secours.dart' show AfPresentation;
 import 'af_compte.dart';
 import 'af_style.dart';
 import 'af_vignettes.dart';
@@ -258,8 +259,8 @@ Future<void> afTerminerSession(BuildContext context,
   final clic = DateTime.now();
   afCapturerVignette(id, ffi);
   // Tickets et journal : seulement pour un technicien connecté à son compte AF-Remote. Sinon (télétravail, entraide,
-  // utilisateur sans compte), « Terminer » ferme simplement la session.
-  if (bind.mainGetLocalOption(key: 'access_token').isEmpty) {
+  // admin du parc lancé par AF-Nexus même s'il a un compte, utilisateur sans compte), « Terminer » ferme la session.
+  if (bind.mainGetLocalOption(key: 'access_token').isEmpty || AfPresentation.pour(id)?.admin == true) {
     ChronoSession.oublier(id);
     closeConnection(id: id);
     return;

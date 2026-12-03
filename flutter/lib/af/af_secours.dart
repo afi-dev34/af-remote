@@ -34,8 +34,12 @@ class AfPresentation {
   final String? telephone;
   /// Aide d'un collègue (vitrine d'un poste de parc) : pas de mot de passe ni de « sans surveillance », seulement l'accord.
   final bool entraide;
+  /// Prise en main par un admin du parc (lancée par AF-Nexus avec `?nexus=`) : comme un collaborateur, jamais de
+  /// ticket ni de fenêtre « Intervention terminée » ; seul un technicien AF Informatique crée des tickets.
+  final bool admin;
 
-  const AfPresentation({this.poste, this.cabinet, this.collaborateur, this.fonction, this.telephone, this.entraide = false});
+  const AfPresentation(
+      {this.poste, this.cabinet, this.collaborateur, this.fonction, this.telephone, this.entraide = false, this.admin = false});
 
   static final Map<String, AfPresentation> _parPoste = {};
 
@@ -56,8 +60,9 @@ class AfPresentation {
       fonction: _texte(p['fonction']),
       telephone: _texte(p['tel']),
       entraide: p['entraide'] == '1',
+      admin: p['admin'] == '1' || (p['nexus'] is String && (p['nexus'] as String).isNotEmpty),
     );
-    return a.poste == null && a.cabinet == null && a.collaborateur == null ? null : a;
+    return a.poste == null && a.cabinet == null && a.collaborateur == null && !a.admin ? null : a;
   }
 
   Map<String, String> versParametres() => {
@@ -67,6 +72,7 @@ class AfPresentation {
         if (fonction != null) 'fonction': fonction!,
         if (telephone != null) 'tel': telephone!,
         if (entraide) 'entraide': '1',
+        if (admin) 'admin': '1',
       };
 
   /// « Marie Dupont · Secrétariat »

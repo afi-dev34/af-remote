@@ -45,18 +45,44 @@ class AfCollegue {
   String get detail => [fonction, if (poste != null) 'poste $poste'].whereType<String>().join(' · ');
 }
 
-/// Le demandeur est-il un collègue du cabinet qui vient de cliquer « Prendre la main » ? null sinon (ou si AF-Nexus
-/// ne répond pas : fenêtre habituelle).
-Future<AfCollegue?> afReconnaitreCollegue(String codePoste, String codeDemandeur) async {
-  if (codePoste.isEmpty || codeDemandeur.isEmpty) return null;
+/// Admin du parc informatique (compte AF-Nexus à qui le contrôle de poste a été accordé) : nom et avatar qu'il a
+/// choisis dans AF-Nexus, donnés par la centrale (jamais ce que son application dit d'elle-même).
+class AfAdmin {
+  final String nom;
+  final String? cabinet;
+  /// Adresse de l'avatar (photo ou logo de son entreprise), servie par AF-Nexus.
+  final String? avatar;
+  const AfAdmin({required this.nom, this.cabinet, this.avatar});
+}
+
+/// Qui demande à prendre la main : un collègue du cabinet (entraide), un admin du parc, ou ni l'un ni l'autre
+/// (technicien AF Informatique, ou AF-Nexus injoignable : fenêtre habituelle).
+Future<(AfCollegue?, AfAdmin?)> afReconnaitreDemandeur(String codePoste, String codeDemandeur) async {
+  if (codePoste.isEmpty || codeDemandeur.isEmpty) return (null, null);
   try {
     final j = await _appel('demandeur', {'code': codePoste, 'demandeur': codeDemandeur});
     final nom = _texte(j['nom']);
-    if (j['collegue'] != true || nom == null) return null;
-    return AfCollegue(nom: nom, fonction: _texte(j['fonction']), poste: _texte(j['poste']), numero: _texte(j['numero']));
+    if (nom == null) return (null, null);
+    if (j['collegue'] == true) {
+      return (AfCollegue(nom: nom, fonction: _texte(j['fonction']), poste: _texte(j['poste']), numero: _texte(j['numero'])), null);
+    }
+    if (j['admin'] == true) {
+      final avatar = _texte(j['avatar']);
+      return (null, AfAdmin(nom: nom, cabinet: _texte(j['cabinet']), avatar: avatar != null && avatar.startsWith('https://') ? avatar : null));
+    }
+    return (null, null);
   } catch (_) {
-    return null;
+    return (null, null);
   }
+}
+
+/// AF-Remote d'un admin du parc, lancé par AF-Nexus (`?nexus=<jeton>`) : annonce son code à la centrale avant de se
+/// connecter, pour que le poste affiche son nom et son avatar. Un échec n'empêche jamais la connexion.
+Future<void> afAnnoncerAdmin(String jeton) async {
+  try {
+    if (!RegExp(r'^pma_[A-Za-z0-9_-]{16,72}$').hasMatch(jeton)) return;
+    await _appel('admin', {'jeton': jeton, 'demandeur': await bind.mainGetMyId()}).timeout(const Duration(seconds: 4));
+  } catch (_) {}
 }
 
 /// Journal des accès d'AF-Nexus : le poste signale le début et la fin d'un accès personnel (télétravail) et ce que

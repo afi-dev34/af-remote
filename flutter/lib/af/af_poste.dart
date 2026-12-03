@@ -37,6 +37,8 @@ class AfPoste extends ChangeNotifier {
   final Set<int> _arretesParPoste = {};
   /// Demandes reconnues par AF-Nexus comme venant d'un collègue du cabinet (entraide).
   final Map<int, AfCollegue> _collegues = {};
+  /// Demandes reconnues par AF-Nexus comme venant d'un admin du parc (nom et avatar choisis dans AF-Nexus).
+  final Map<int, AfAdmin> _admins = {};
 
   /// Nom envoyé par le poste pour un accès personnel (télétravail) : « [af-perso:moyen] Nom du collaborateur »
   /// (`AF_MARQUE_ACCES_PERSO` dans `src/server/connection.rs`).
@@ -57,7 +59,7 @@ class AfPoste extends ChangeNotifier {
 
   /// Nom à afficher : collègue reconnu, collaborateur en télétravail, sinon le nom envoyé par l'application.
   String nomDe(Client c) {
-    final n = _collegues[c.id]?.nom ?? _persos[c.id];
+    final n = _collegues[c.id]?.nom ?? _admins[c.id]?.nom ?? _persos[c.id];
     if (n != null) return n;
     return _lireAccesPerso(c.name)?.$2 ?? c.name;
   }
@@ -90,6 +92,8 @@ class AfPoste extends ChangeNotifier {
       _debuts[c.id] = DateTime.now();
       _sansSurveillance.add(c.id);
       bulleOuverte = true; // l'avis « sans surveillance » doit se voir
+      // Un admin du parc peut aussi entrer sans surveillance : l'avis doit dire qui il est
+      if (gere) _reconnaitre(c);
     } else {
       _demandes[c.id] = DateTime.now();
       if (gere) _reconnaitre(c);
@@ -97,15 +101,31 @@ class AfPoste extends ChangeNotifier {
     _annulerFin();
   }
 
-  /// Poste géré : la demande vient-elle d'un collègue qui a cliqué « Prendre la main » dans sa vitrine ?
+  /// Poste géré : la demande vient-elle d'un collègue qui a cliqué « Prendre la main » dans sa vitrine, ou d'un admin
+  /// du parc depuis AF-Nexus ? Une seconde tentative couvre une annonce arrivée à la centrale juste après la demande.
   Future<void> _reconnaitre(Client c) async {
-    final collegue = await afReconnaitreCollegue(await bind.mainGetMyId(), c.peerId);
-    if (collegue == null || c.disconnected) return;
-    _collegues[c.id] = collegue;
-    notifyListeners();
+    final monCode = await bind.mainGetMyId();
+    for (final attente in [Duration.zero, const Duration(seconds: 2)]) {
+      if (attente > Duration.zero) await Future.delayed(attente);
+      if (c.disconnected) return;
+      final (collegue, admin) = await afReconnaitreDemandeur(monCode, c.peerId);
+      if (c.disconnected) return;
+      if (collegue != null) {
+        _collegues[c.id] = collegue;
+      } else if (admin != null) {
+        _admins[c.id] = admin;
+      } else {
+        continue;
+      }
+      notifyListeners();
+      return;
+    }
   }
 
   AfCollegue? collegue(Client c) => _collegues[c.id];
+
+  /// Admin du parc reconnu par AF-Nexus ; null sinon.
+  AfAdmin? admin(Client c) => _admins[c.id];
 
   void acceptee(Client c) {
     _debuts[c.id] = DateTime.now();
@@ -128,15 +148,16 @@ class AfPoste extends ChangeNotifier {
     _avisVu.remove(c.id);
     final parPoste = _arretesParPoste.remove(c.id);
     final collegue = _collegues.remove(c.id);
+    final admin = _admins.remove(c.id);
     final perso = _persos.remove(c.id);
     if (perso != null) afSignalerJournal('teletravail_fin');
     if (collegue != null && c.authorized) afSignalerJournal('aide_fin', demandeur: c.peerId);
     if (!c.authorized || debut == null) return;
     // Dernière intervention affichée dans la fenêtre d'AF-Remote du poste (transparence) : ni l'aide d'un collègue
     // ni un accès personnel (télétravail) n'en sont
-    if (collegue == null && perso == null) AfDerniereIntervention.noter(_prenom(c.name), DateTime.now().difference(debut));
+    if (collegue == null && perso == null && admin == null) AfDerniereIntervention.noter(_prenom(c.name), DateTime.now().difference(debut));
     fin = AfFin(
-        nom: _prenom(collegue?.nom ?? perso ?? c.name),
+        nom: _prenom(collegue?.nom ?? admin?.nom ?? perso ?? c.name),
         entraide: collegue != null,
         accesPerso: perso != null,
         duree: DateTime.now().difference(debut),
@@ -289,6 +310,9 @@ class _AfFenetrePosteState extends State<AfFenetrePoste> {
   }
 }
 
+/// « Admin du parc informatique · Cabinet Exemple »
+String _libelleAdmin(AfAdmin a) => a.cabinet == null ? 'Admin de votre parc informatique' : 'Admin du parc informatique · ${a.cabinet}';
+
 /// Photo du technicien (venue de son compte) ou ses initiales.
 class _Avatar extends StatelessWidget {
   final Client client;
@@ -301,6 +325,7 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     // Collègue reconnu : ses initiales (pas de photo de compte AF-Remote)
     final collegue = AfPoste.instance.collegue(client);
+    final admin = AfPoste.instance.admin(client);
     final perso = AfPoste.instance.accesPerso(client);
     final nom = AfPoste.instance.nomDe(client);
     final initiales = Center(
@@ -315,7 +340,18 @@ class _Avatar extends StatelessWidget {
         boxShadow: [BoxShadow(color: anneau, spreadRadius: epaisseur)],
       ),
       // Photo envoyée par l'application du technicien : image intégrée (data:image/…) ou adresse web.
-      child: collegue != null || perso != null ? initiales : (buildAvatarWidget(avatar: client.avatar, size: taille, fallback: initiales) ?? initiales),
+      child: collegue != null || perso != null
+          ? initiales
+          : admin != null
+              // Admin du parc : photo ou logo choisi dans AF-Nexus, posé sur fond blanc sans être coupé
+              ? (admin.avatar == null
+                  ? initiales
+                  : ClipOval(
+                      child: Container(
+                          color: Colors.white,
+                          padding: EdgeInsets.all(taille * 0.08),
+                          child: Image.network(admin.avatar!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => initiales))))
+              : (buildAvatarWidget(avatar: client.avatar, size: taille, fallback: initiales) ?? initiales),
     );
   }
 }
@@ -408,7 +444,8 @@ class _DemandeState extends State<_Demande> {
     final c = widget.client;
     final restant = _restant.clamp(0, AfPoste.delaiAccord);
     final collegue = AfPoste.instance.collegue(c);
-    final prenom = _prenom(collegue?.nom ?? c.name);
+    final admin = AfPoste.instance.admin(c);
+    final prenom = _prenom(collegue?.nom ?? admin?.nom ?? c.name);
     // Collègue : jamais de « sans surveillance », la demande est refusée sans réponse
     final secours = widget.gere && collegue == null;
     return Focus(
@@ -459,14 +496,18 @@ class _DemandeState extends State<_Demande> {
               Text(
                   collegue != null
                       ? '${collegue.nom} souhaite voir et utiliser votre écran pour vous aider'
-                      : '$prenom souhaite prendre la main sur cet ordinateur',
+                      : admin != null
+                          ? '${admin.nom} souhaite prendre la main sur cet ordinateur'
+                          : '$prenom souhaite prendre la main sur cet ordinateur',
                   textAlign: TextAlign.center,
                   style: afTexte(21, poids: FontWeight.w700, titre: true, interligne: 1.2)),
               const SizedBox(height: 8),
               Text(
                   collegue != null
                       ? (collegue.detail.isEmpty ? 'Collègue de votre cabinet' : 'Collègue · ${collegue.detail}')
-                      : 'Technicien AF Informatique',
+                      : admin != null
+                          ? _libelleAdmin(admin)
+                          : 'Technicien AF Informatique',
                   textAlign: TextAlign.center,
                   style: afTexte(13, couleur: const Color(0xFFC7CEDA))),
               const SizedBox(height: 16),
@@ -497,9 +538,11 @@ class _DemandeState extends State<_Demande> {
                     ? [
                         const TextSpan(text: 'Sans réponse dans '),
                         TextSpan(text: '$restant s', style: afTexte(12, poids: FontWeight.w700)),
-                        const TextSpan(
-                            text: ', AF Informatique pourra intervenir\nsans votre accord, comme le prévoit votre contrat. '
-                                'Vous serez prévenu.'),
+                        TextSpan(
+                            text: admin != null
+                                ? ', $prenom pourra intervenir\nsans votre accord, comme l\'a réglé votre cabinet. Vous serez prévenu.'
+                                : ', AF Informatique pourra intervenir\nsans votre accord, comme le prévoit votre contrat. '
+                                    'Vous serez prévenu.'),
                       ]
                     : [
                         const TextSpan(text: 'Sans réponse, la demande est refusée dans '),
@@ -609,6 +652,7 @@ class _BulleState extends State<_Bulle> {
     final sansSurveillance = poste.estSansSurveillance(c);
     final couleur = sansSurveillance ? AfCouleurs.ambre : AfCouleurs.signal;
     final collegue = poste.collegue(c);
+    final admin = poste.admin(c);
     final perso = poste.accesPerso(c);
     final prenom = _prenom(poste.nomDe(c));
 
@@ -629,7 +673,9 @@ class _BulleState extends State<_Bulle> {
               ? 'Accès personnel de $perso (télétravail)'
               : collegue != null
                   ? '$prenom, votre collègue, vous aide sur cet ordinateur'
-                  : '$prenom, AF Informatique, intervient sur cet ordinateur',
+                  : admin != null
+                      ? '${admin.nom}, admin de votre parc informatique, intervient sur cet ordinateur'
+                      : '$prenom, AF Informatique, intervient sur cet ordinateur',
           child: reduite);
     }
 
@@ -649,6 +695,8 @@ class _BulleState extends State<_Bulle> {
                       ? 'Accès personnel · télétravail, écran du bureau masqué'
                       : collegue != null
                       ? (collegue.detail.isEmpty ? 'Collègue de votre cabinet' : 'Collègue · ${collegue.detail}')
+                      : admin != null
+                          ? (sansSurveillance ? 'Admin du parc · accès sans surveillance, sans demande d\'accord' : _libelleAdmin(admin))
                       : sansSurveillance
                           ? 'AF Informatique · accès sans surveillance, sans demande d\'accord'
                           : 'Technicien AF Informatique',
