@@ -13,7 +13,7 @@ l'exige la licence.
 - **Versions** (`af/version.env`, une par plateforme ; `./af/version.sh suivante mac|windows` avant chaque
   publication, 1.0.9 → 1.1.0) :
   - **Mac 1.0.4 (4)** : publiée dans License Vault, notarisée, mises à jour par Sparkle (appcast `af-remote`).
-  - **Windows 1.5.6** publiée ; **1.5.7 (4)** prête à compiler (signaux du journal des accès côté poste).
+  - **Windows 1.5.7 (4)** publiée dans License Vault (2026-12-03).
 - **Compilation** :
   - Mac : `./af/compiler-mac.sh --archive` (Developer ID, notarisation avec le compte Apple de Xcode,
     `AF-Remote.app` sur le Bureau ; License Vault fait le DMG, le ZIP et Sparkle) ;
@@ -22,19 +22,17 @@ l'exige la licence.
 - **Validé en vrai** : prise en main par les serveurs d'AF Informatique (écran de connexion compris), accord avec
   compte à rebours, sans surveillance en secours, vitrine du poste géré (numéro de poste, sans code), menu de l'icône,
   écran masqué en français, installation et mises à jour depuis License Vault, **télétravail de bout en bout**
-  (mot de passe personnel, écran masqué, verrouillage à la fin).
-- **Codé et publié, à essayer en vrai** : entraide entre collègues (liste filtrée par Nexus : postes visibles,
-  postes protégés ; « Demande d'un collègue » sur le poste aidé), journal des accès (signaux du poste, Windows 1.5.7),
-  outils de session réduits (caméra, terminal et tunnel refusés par le poste), pas de ticket sans compte technicien,
+  (mot de passe personnel, écran masqué, verrouillage à la fin), **entraide entre deux PC du même cabinet**.
+- **Publié** : entraide entre collègues (liste filtrée par Nexus : postes visibles, postes protégés ; « Demande
+  d'un collègue » sur le poste aidé), journal des accès (signaux du poste), outils de session réduits (caméra, terminal et tunnel refusés par le poste), pas de ticket sans compte technicien,
   nom du collaborateur et « Accès personnel » sur le poste, mode confidentialité jamais repris d'une session à l'autre.
 - **Bloquant** : la **signature Windows** (certificat en cours d'obtention). Smart App Control (Windows 11 récent)
   bloque AF-Remote non signé (`window_manager_plugin.dll`) : constaté sur le PC Falcon le 2026-12-03 ; indispensable
   avant d'installer chez des clients.
 - **Prochaines étapes** :
-  1. Compiler et publier Windows 1.5.7, puis essai de l'entraide entre le PC de dev et un second PC du même cabinet.
-  2. Signature Windows dès réception du certificat (dans `compiler-windows.ps1`), et vérification de la signature
+  1. Signature Windows dès réception du certificat (dans `compiler-windows.ps1`), et vérification de la signature
      par l'agent avant installation.
-  3. Échecs de connexion dans le journal des accès (signalés par le poste) ; export CSV du journal.
+  2. Mis de côté (sur demande seulement) : échecs de connexion dans le journal, export CSV.
 
 ---
 
