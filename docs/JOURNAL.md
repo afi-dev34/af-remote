@@ -39,9 +39,9 @@ l'exige la licence.
   « Demande d'un collègue » chez le collègue). Il faut la centrale avec la migration 19 et une compilation Windows.
 - **Prochaines étapes** :
   1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
-  2. Distribution Mac : `./af/compiler-mac.sh --archive` puis, dans l'Organizer de Xcode, « Distribute App » →
-     « Direct Distribution » (notarisation) et dépôt dans License Vault (« AF-Remote (Mac) », déclarée). Première
-     version à publier, puis lien Mac sur la page de télétravail.
+  2. Distribution Mac : `./af/compiler-mac.sh --archive` fait tout (signature Developer ID, notarisation avec le
+     compte Apple de Xcode, .zip et .dmg sur le Bureau) ; dépôt dans License Vault (« AF-Remote (Mac) »). Première
+     version 1.5.3 (11700) notarisée le 2026-12-03 ; puis lien Mac sur la page de télétravail.
   3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
@@ -57,7 +57,9 @@ Sparkle 2 (CocoaPods, `Podfile`) : appcast `af-remote` de License Vault et clé 
 vérification automatique et première vérification 3 s après le lancement ; menu « Rechercher des mises à jour… ». Les
 programmes internes de Sparkle sont signés un par un avant le framework.
 **Décisions :** archive construite par le script plutôt que « Product → Archive » dans Xcode : la compilation passe par
-Rust et par des correctifs Flutter temporaires que Xcode seul ne refait pas.
+Rust et par des correctifs Flutter temporaires que Xcode seul ne refait pas. L'Organizer refuse une archive qu'il n'a
+pas construite (« failed to locate app ») : la notarisation passe par `xcodebuild -exportArchive` (méthode
+`developer-id`, destination `upload`) puis `xcodebuild -exportNotarizedApp`, avec le compte Apple déjà dans Xcode.
 **À suivre :** première distribution, puis essai d'une mise à jour par Sparkle avec la version suivante.
 
 ## 2026-12-03 — Entraide entre collègues

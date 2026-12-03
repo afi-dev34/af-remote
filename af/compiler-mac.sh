@@ -1,9 +1,9 @@
 #!/bin/bash
 # AF-Remote : compilation de l'application Mac (Apple Silicon, macOS 15.6 minimum) sur le Mac de développement.
 #   ./af/compiler-mac.sh            essai : signée avec le certificat de développement
-#   ./af/compiler-mac.sh --archive  distribution : signée Developer ID, rangée dans les archives de Xcode et ouverte
-#                                   dans l'Organizer → « Distribute App » → « Direct Distribution » (notarisation par
-#                                   Xcode, comme pour les autres applications), puis « Export » pour License Vault.
+#   ./af/compiler-mac.sh --archive  distribution : signée Developer ID, archivée au format Xcode, envoyée à la
+#                                   notarisation avec le compte Apple de Xcode (comme « Direct Distribution »), puis
+#                                   .zip (Sparkle) et .dmg déposés sur le Bureau, prêts pour License Vault.
 # Prérequis (une fois) : Homebrew llvm, gnu-sed, libsodium, create-dmg ; Flutter 3.44.9 dans ~/development ;
 # rustup 1.81 ; flutter_rust_bridge_codegen 1.80.1 ; vcpkg dans ~/vcpkg (commit de .github/workflows/flutter-build.yml).
 # Reprend la recette de la CI RustDesk (macOS arm64) ; les adaptations Flutter 3.44 sont appliquées le temps de la
@@ -89,5 +89,41 @@ if [ "$ARCHIVE" = 1 ]; then
     -c "Add :ApplicationProperties:Team string $EQUIPE" \
     "$P" >/dev/null
   echo "Archive Xcode : $XCARCHIVE"
-  open "$XCARCHIVE"
+
+  # Notarisation par Xcode (l'Organizer ne montre pas une archive qu'il n'a pas construite lui-même)
+  TRAVAIL="$(mktemp -d)"
+  cat > "$TRAVAIL/options.plist" <<FIN
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>developer-id</string>
+  <key>destination</key><string>upload</string>
+  <key>teamID</key><string>$EQUIPE</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Developer ID Application</string>
+</dict></plist>
+FIN
+  xcodebuild -exportArchive -archivePath "$XCARCHIVE" -exportOptionsPlist "$TRAVAIL/options.plist" \
+    -exportPath "$TRAVAIL/envoi" -allowProvisioningUpdates 2>&1 | grep -E "EXPORT|error" || true
+  echo "Envoyée à Apple : attente de la notarisation…"
+  NOTARISEE=""
+  for i in $(seq 1 40); do
+    if xcodebuild -exportNotarizedApp -archivePath "$XCARCHIVE" -exportPath "$TRAVAIL/notarisee" >/dev/null 2>&1; then
+      NOTARISEE="$TRAVAIL/notarisee/AF-Remote.app"; break
+    fi
+    sleep 30
+  done
+  [ -n "$NOTARISEE" ] || { echo "Notarisation non terminée après 20 min : relancer plus tard « xcodebuild -exportNotarizedApp »."; exit 1; }
+  xcrun stapler validate "$NOTARISEE"
+  spctl -a -t exec "$NOTARISEE"
+
+  SORTIE="$HOME/Desktop/AF-Remote Mac $BASE ($NUMERO)"
+  mkdir -p "$SORTIE"
+  ditto -c -k --sequesterRsrc --keepParent "$NOTARISEE" "$SORTIE/AF-Remote-$BASE-$NUMERO.zip"
+  create-dmg --volname "AF-Remote" --window-pos 200 120 --window-size 800 400 --icon-size 100 --app-drop-link 600 185 \
+    --icon AF-Remote.app 200 190 --hide-extension AF-Remote.app "$SORTIE/AF-Remote-$BASE-$NUMERO.dmg" "$NOTARISEE" >/dev/null
+  codesign -s "$IDENTITE" --timestamp "$SORTIE/AF-Remote-$BASE-$NUMERO.dmg"
+  rm -rf "$TRAVAIL"
+  echo "Prêt pour License Vault : $SORTIE"
+  open "$SORTIE"
 fi
