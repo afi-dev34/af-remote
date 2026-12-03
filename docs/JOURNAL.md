@@ -48,6 +48,15 @@ l'exige la licence.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
+## 2026-12-03 — Journal des accès : le poste signale télétravail et entraide
+**Auteur :** Alexandre
+**Fait :** `af_poste.dart` envoie à AF-Nexus (`POST /api/entraide/journal`, jeton du poste `af-journal-jeton` posé par
+l'agent) : début et fin d'un accès personnel (avec le moyen : mot de passe personnel ou code), aide d'un collègue
+acceptée, refusée (ou sans réponse) et terminée. Le moyen arrive par le nom transmis à la fenêtre du poste
+(`[af-perso:mot_de_passe]` ou `[af-perso:code]`, `connection.rs`). Rien n'est envoyé hors parc (pas de jeton) ; un
+échec n'empêche jamais la session.
+**À suivre :** compilation Windows (côté poste) ; il faut la centrale avec la migration 21.
+
 ## 2026-12-03 — Mode confidentialité : plus de reprise d'une session à l'autre
 **Auteur :** Alexandre
 **Fait :** constat : après un accès en télétravail depuis le Mac, la prise en main suivante du technicien sur le même

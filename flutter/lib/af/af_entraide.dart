@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 
 import '../utils/http_service.dart' as http;
@@ -56,6 +57,23 @@ Future<AfCollegue?> afReconnaitreCollegue(String codePoste, String codeDemandeur
   } catch (_) {
     return null;
   }
+}
+
+/// Journal des accès d'AF-Nexus : le poste signale le début et la fin d'un accès personnel (télétravail) et ce que
+/// devient une demande d'entraide (acceptée, refusée ou sans réponse, terminée). Jeton du poste posé par l'agent
+/// (`af-journal-jeton`) ; sans lui (poste hors parc), rien n'est envoyé. Un échec n'empêche jamais la session.
+Future<void> afSignalerJournal(String signal, {String? demandeur, String? moyen, bool? delai}) async {
+  try {
+    final jeton = await bind.mainGetOption(key: 'af-journal-jeton');
+    if (jeton.isEmpty) return;
+    await _appel('journal', {
+      'jeton': jeton,
+      'signal': signal,
+      if (demandeur != null) 'demandeur': demandeur,
+      if (moyen != null) 'moyen': moyen,
+      if (delai != null) 'delai': delai,
+    });
+  } catch (_) {}
 }
 
 /// Un poste du cabinet dans la vitrine.
