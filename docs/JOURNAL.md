@@ -40,19 +40,68 @@ l'exige la licence.
 - **Prochaines étapes** :
   1. Essai de l'entraide sur deux postes du même cabinet (option cochée dans Nexus sur le poste qui aide).
   2. Distribution Mac : `./af/compiler-mac.sh --archive` fait tout (signature Developer ID, notarisation avec le
-     compte Apple de Xcode, .zip et .dmg sur le Bureau) ; dépôt dans License Vault (« AF-Remote (Mac) »). Première
+     compte Apple de Xcode, AF-Remote.app notarisée sur le Bureau) ; dépôt de l'app dans License Vault
+     (« AF-Remote (Mac) »), qui fait le DMG personnalisé, le ZIP et la signature Sparkle. Première
      version 1.0.1 (1) notarisée le 2026-12-03 ; puis lien Mac sur la page de télétravail. Windows : prochaine
      version 1.5.4.
   3. Un accès personnel ne doit pas compter comme « dernière intervention » sur la vitrine.
   4. Plus tard : signature Windows (certificat en cours d'obtention), vérification de la signature par l'agent.
 ---
 
+## 2026-12-03 — Mode confidentialité : plus de reprise d'une session à l'autre
+**Auteur :** Alexandre
+**Fait :** constat : après un accès en télétravail depuis le Mac, la prise en main suivante du technicien sur le même
+poste activait l'écran masqué. Cause : le client RustDesk mémorise le mode confidentialité par poste et le redemande à
+chaque connexion. `io_loop.rs` : au début de chaque connexion, l'état mémorisé est effacé ; il n'est plus jamais
+redemandé tout seul. Seul le poste le déclenche (accès personnel), ou le technicien à la main pendant la session.
+**Décisions :** le verrouillage de la session Windows à la fin d'un accès en télétravail reste forcé, quelle que soit la
+case « Verrouiller après la déconnexion » (choix d'Alexandre : sinon la session de la collaboratrice reste visible au
+bureau quand l'écran se démasque). Une prise en main technicien suit la case, comme avant.
+**À suivre :** prochaine version Mac et Windows.
+
+## 2026-12-03 — Essais rapides sous Windows (af/essai-windows.ps1)
+**Auteur :** Alexandre
+**Fait :** script d'essai pour ne plus attendre une compilation de publication à chaque modification.
+`.\af\essai-windows.ps1` : bibliothèque Rust en mode développement (compilation reprise là où elle en était), pont
+Rust-Flutter régénéré seulement si `flutter_ffi.rs` a changé, fenêtre de l'AF-Remote installé fermée (service et
+connexions intacts), puis `flutter run -d windows` : `r` recharge l'interface en 1 à 2 s. `-Poste` (administrateur) :
+compilation rapide (sans LTO, 16 unités, dossier `C:\dev\af-remote-essai-target` à part, jamais celui de la
+publication), copie dans `C:\Program Files\AF-Remote` (af-version.txt, WindowInjection.dll et pilote gardés) et
+redémarrage du service AF-Remote, pour essayer le côté poste.
+**Décisions :** on essaie en mode développement, puis une seule compilation de publication (`compiler-windows.ps1`) et
+une seule version License Vault quand tout est validé.
+**À suivre :** premier essai réel du script.
+
+## 2026-12-03 — Télétravail : bon nom sur le poste, pas de ticket sans technicien
+**Auteur :** Alexandre
+**Fait :** constat de l'essai : la fenêtre du poste annonçait « Afi-dev est connecté… accès sans surveillance » (nom de
+session du Mac) et le Mac proposait un ticket en fin de session sans compte technicien. Poste (`connection.rs`) : pour un
+accès personnel, la fenêtre reçoit `[af-perso] ` + le nom du collaborateur (`af-teletravail-nom`, posé par l'agent).
+`af_poste.dart` : bulle « Accès personnel · télétravail, écran du bureau masqué », pas d'avis « sans surveillance », avis
+« Accès personnel de … », et pas de « Dernière intervention » (point en suspens réglé). Mac (`af_session.dart`) : sans
+compte technicien connecté, « Terminer » ferme la session sans fenêtre de ticket.
+**À suivre :** compilation Windows et Mac, essai.
+
+## 2026-12-03 — Outils de session réduits, caméra, terminal et tunnel refusés par le poste
+**Auteur :** Alexandre
+**Fait :** menu « Outils » de la session (`toolbar.dart`, `_afOutilsAvances = false`) réduit pour tout le monde,
+technicien compris, à : transfert de fichiers, Ctrl + Alt + Suppr, rafraîchir l'écran, capture d'écran. Retirés : mot
+de passe du système, frappe du presse-papiers, caméra, terminal, tunnel TCP, note, redémarrage, verrouillage, blocage
+de la saisie, inversion des rôles. Menus des postes (`peer_card.dart`, `connection_page.dart`) : plus de caméra,
+terminal, tunnel TCP ni RDP. Côté poste (`connection.rs`, `permission`) : caméra, terminal et tunnel toujours refusés,
+quelle que soit l'application en face.
+**Décisions :** retirer les menus ne suffit pas (une application modifiée pourrait les demander) : le poste refuse
+lui-même. Redémarrer un poste passe par les actions d'AF-Nexus. « Demander l'élévation » reste (n'apparaît que si le
+poste le demande, et la personne devant le poste doit accepter).
+**À suivre :** compilation Windows et Mac pour l'avoir sur les postes.
+
 ## 2026-12-03 — Versions par plateforme : Mac 1.0.1 (1), Windows 1.5.4
 **Auteur :** Alexandre
 **Fait :** `af/version.env` : VERSION_MAC / BUILD_MAC (lus par `compiler-mac.sh` pour CFBundleShortVersionString et
 CFBundleVersion) et VERSION_WINDOWS / BUILD_WINDOWS (lus par `compiler-windows.ps1` pour `af-version.txt`). Avant chaque
 publication : `./af/version.sh suivante mac|windows` (1.0.9 → 1.1.0, build +1, comme License Vault). AF-Remote Mac
-1.0.1 (1) compilé, notarisé, .zip et .dmg sur le Bureau, à déposer dans License Vault (« AF-Remote (Mac) »).
+1.0.1 (1) compilé et notarisé ; `AF-Remote.app` sur le Bureau, à déposer dans License Vault (« AF-Remote (Mac) »), qui
+fabrique lui-même le DMG personnalisé, le ZIP et la signature Sparkle (le script ne fait plus ni DMG ni ZIP).
 **Décisions :** fin de « version de RustDesk + nombre de commits » ; Windows continue depuis 1.5.3.11700 (déjà publiée)
 avec 1.5.4, ce qui reste plus récent pour les postes installés ; le Mac, jamais publié, démarre à 1.0.1.
 

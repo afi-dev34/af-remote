@@ -78,6 +78,9 @@ pub type Sender = mpsc::UnboundedSender<(Instant, Arc<Message>)>;
 mod trusted_devices;
 
 const FAILURE_IDX_ID_WHITELIST: usize = 2;
+/// AF-Remote : début du nom transmis à la fenêtre du poste pour un accès personnel (télétravail) ; lu par
+/// `flutter/lib/af/af_poste.dart` (pas d'avis « sans surveillance », pas de « dernière intervention »).
+const AF_MARQUE_ACCES_PERSO: &str = "[af-perso] ";
 // How long a rejection counts, so also how long a blocked address stays blocked. Longer
 // throttles enumeration harder; shorter limits collateral on whitelisted neighbours.
 const ID_WHITELIST_FAILURE_DECAY_MINUTES: i32 = 10;
@@ -2761,6 +2764,14 @@ impl Connection {
         control_permissions: &Option<ControlPermissions>,
     ) -> bool {
         use hbb_common::rendezvous_proto::control_permissions::Permission;
+        // AF-Remote : caméra, terminal et tunnel TCP ne sont jamais ouverts, quels que soient les réglages ou ce que
+        // demande l'application en face (les menus correspondants sont aussi retirés).
+        if matches!(
+            enable_prefix_option,
+            keys::OPTION_ENABLE_CAMERA | keys::OPTION_ENABLE_TERMINAL | keys::OPTION_ENABLE_TUNNEL
+        ) {
+            return false;
+        }
         if let Some(control_permissions) = control_permissions {
             let permission = match enable_prefix_option {
                 keys::OPTION_ENABLE_KEYBOARD => Some(Permission::keyboard),
@@ -3101,7 +3112,11 @@ impl Connection {
                     if !self.send_logon_response_and_keep_alive().await {
                         return false;
                     }
-                    self.try_start_cm(lr.my_id, lr.my_name, self.authorized);
+                    // La fenêtre du poste affiche le collaborateur (réglage posé par l'agent), pas le nom de session
+                    // de l'ordinateur d'où il se connecte ; la marque lui dit que c'est un accès personnel.
+                    let nom = Config::get_option("af-teletravail-nom");
+                    let nom = if nom.trim().is_empty() { "Accès personnel".to_owned() } else { nom };
+                    self.try_start_cm(lr.my_id, format!("{}{}", AF_MARQUE_ACCES_PERSO, nom), self.authorized);
                     self.af_masquer_ecran().await;
                     return true;
                 }

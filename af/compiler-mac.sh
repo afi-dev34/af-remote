@@ -3,7 +3,8 @@
 #   ./af/compiler-mac.sh            essai : signée avec le certificat de développement
 #   ./af/compiler-mac.sh --archive  distribution : signée Developer ID, archivée au format Xcode, envoyée à la
 #                                   notarisation avec le compte Apple de Xcode (comme « Direct Distribution »), puis
-#                                   .zip (Sparkle) et .dmg déposés sur le Bureau, prêts pour License Vault.
+#                                   AF-Remote.app notarisée déposée sur le Bureau : à glisser dans License Vault, qui
+#                                   fait le DMG personnalisé, le ZIP et la signature Sparkle.
 # Prérequis (une fois) : Homebrew llvm, gnu-sed, libsodium, create-dmg ; Flutter 3.44.9 dans ~/development ;
 # rustup 1.81 ; flutter_rust_bridge_codegen 1.80.1 ; vcpkg dans ~/vcpkg (commit de .github/workflows/flutter-build.yml).
 # Reprend la recette de la CI RustDesk (macOS arm64) ; les adaptations Flutter 3.44 sont appliquées le temps de la
@@ -120,13 +121,12 @@ FIN
   xcrun stapler validate "$NOTARISEE"
   spctl -a -t exec "$NOTARISEE"
 
+  # Comme un export de Xcode : l'application notarisée seule (License Vault fait le DMG, le ZIP et Sparkle)
   SORTIE="$HOME/Desktop/AF-Remote Mac $BASE ($NUMERO)"
+  rm -rf "$SORTIE"
   mkdir -p "$SORTIE"
-  ditto -c -k --sequesterRsrc --keepParent "$NOTARISEE" "$SORTIE/AF-Remote-$BASE-$NUMERO.zip"
-  create-dmg --volname "AF-Remote" --window-pos 200 120 --window-size 800 400 --icon-size 100 --app-drop-link 600 185 \
-    --icon AF-Remote.app 200 190 --hide-extension AF-Remote.app "$SORTIE/AF-Remote-$BASE-$NUMERO.dmg" "$NOTARISEE" >/dev/null
-  codesign -s "$IDENTITE" --timestamp "$SORTIE/AF-Remote-$BASE-$NUMERO.dmg"
+  ditto "$NOTARISEE" "$SORTIE/AF-Remote.app"
   rm -rf "$TRAVAIL"
-  echo "Prêt pour License Vault : $SORTIE"
-  open "$SORTIE"
+  echo "Prêt pour License Vault : $SORTIE/AF-Remote.app (version $BASE, build $NUMERO)"
+  open -R "$SORTIE/AF-Remote.app"
 fi

@@ -578,20 +578,8 @@ abstract class BasePeerCard extends StatelessWidget {
     final List<MenuEntryBase<String>> menuItems = [
       _connectAction(context),
       _transferFileAction(context),
-      _viewCameraAction(context),
-      _terminalAction(context),
+      // AF-Remote : ni caméra, ni terminal, ni tunnel TCP, ni RDP (refusés aussi par le poste)
     ];
-
-    if (peer.platform == kPeerPlatformWindows) {
-      menuItems.add(_terminalRunAsAdminAction(context));
-    }
-
-    if (isDesktop && peer.platform != kPeerPlatformAndroid) {
-      menuItems.add(_tcpTunnelingAction(context));
-    }
-    if (isWindows && peer.platform == kPeerPlatformWindows) {
-      menuItems.add(_rdpAction(context, peer.id));
-    }
     menuItems.add(MenuEntryDivider<String>());
     menuItems.add(_requestApprovalAction(context));
     // menuItems.add(await _openNewConnInOptAction(peer.id));
@@ -665,14 +653,6 @@ abstract class BasePeerCard extends StatelessWidget {
       entries: [
         action('Connect'),
         action('Transfer file', isFileTransfer: true),
-        action('View camera', isViewCamera: true),
-        action('Terminal', isTerminal: true),
-        if (peer.platform == kPeerPlatformWindows)
-          action('Terminal (Run as administrator)', isTerminalRunAsAdmin: true),
-        if (isDesktop && peer.platform != kPeerPlatformAndroid)
-          action('TCP tunneling', isTcpTunneling: true),
-        if (isWindows && peer.platform == kPeerPlatformWindows)
-          action('RDP', isRDP: true),
       ],
     );
   }
@@ -697,6 +677,7 @@ abstract class BasePeerCard extends StatelessWidget {
   }
 
   @protected
+  // ignore: unused_element (AF-Remote : entrée retirée du menu, gardée pour rester proche de RustDesk)
   MenuEntryBase<String> _viewCameraAction(BuildContext context) {
     return _connectCommonAction(
       context,
@@ -706,6 +687,7 @@ abstract class BasePeerCard extends StatelessWidget {
   }
 
   @protected
+  // ignore: unused_element (AF-Remote : entrée retirée du menu, gardée pour rester proche de RustDesk)
   MenuEntryBase<String> _terminalAction(BuildContext context) {
     return _connectCommonAction(
       context,
@@ -715,6 +697,7 @@ abstract class BasePeerCard extends StatelessWidget {
   }
 
   @protected
+  // ignore: unused_element (AF-Remote : entrée retirée du menu, gardée pour rester proche de RustDesk)
   MenuEntryBase<String> _terminalRunAsAdminAction(BuildContext context) {
     return _connectCommonAction(
       context,
@@ -724,6 +707,7 @@ abstract class BasePeerCard extends StatelessWidget {
   }
 
   @protected
+  // ignore: unused_element (AF-Remote : entrée retirée du menu, gardée pour rester proche de RustDesk)
   MenuEntryBase<String> _tcpTunnelingAction(BuildContext context) {
     return _connectCommonAction(
       context,
@@ -733,6 +717,7 @@ abstract class BasePeerCard extends StatelessWidget {
   }
 
   @protected
+  // ignore: unused_element (AF-Remote : entrée retirée du menu, gardée pour rester proche de RustDesk)
   MenuEntryBase<String> _rdpAction(BuildContext context, String id) {
     return MenuEntryButton<String>(
       childBuilder: (TextStyle? style) => Container(
