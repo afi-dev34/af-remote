@@ -45,7 +45,10 @@ remplace `afReconnaitreCollegue` : collègue ou admin, avec une seconde tentativ
 entrée sans surveillance. Demande, bulle et avis de fin : nom et avatar choisis par l'admin dans AF-Nexus (logo sur
 fond blanc, non coupé), « Admin du parc informatique · <cabinet> », phrase du secours adaptée (« comme l'a réglé
 votre cabinet »). Versions passées à Mac 1.0.5 (5) et Windows 1.5.8 (5).
-**Décisions :** nom et avatar viennent toujours de la centrale ; adresse d'avatar acceptée seulement en https.
+Côté admin : session lancée avec `?nexus=` marquée « admin » (`AfPresentation.admin`, passée à la fenêtre de
+session) ; « Terminer » ferme sans fenêtre « Intervention terminée » ni ticket, même si AF-Remote est connecté à un
+compte technicien.
+**Décisions :** nom et avatar viennent toujours de la centrale ; adresse d'avatar acceptée seulement en https. Seul un technicien AF Informatique crée des tickets.
 **À suivre :** compiler et publier les deux versions après la centrale (migrations 22 et 23).
 
 ## 2026-12-03 — Journal des accès : le poste signale télétravail et entraide
