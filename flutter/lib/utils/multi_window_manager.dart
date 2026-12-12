@@ -479,6 +479,15 @@ class RustDeskMultiWindowManager {
     DesktopMultiWindow.setMethodHandler(handler);
   }
 
+  /// AF-Remote : relaie un message à toutes les fenêtres de prise en main.
+  Future<void> afRelayerAuxFenetres(String methode, dynamic arguments) async {
+    for (final windowId in List<int>.from(_remoteDesktopWindows)) {
+      try {
+        await DesktopMultiWindow.invokeMethod(windowId, methode, arguments);
+      } catch (_) {}
+    }
+  }
+
   Future<void> closeAllSubWindows() async {
     await Future.wait(WindowType.values.map((e) => _closeWindows(e)));
   }
