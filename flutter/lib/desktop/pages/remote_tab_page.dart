@@ -1,3 +1,4 @@
+import '../../af/af_ecrans.dart';
 import '../../af/af_secours.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -501,6 +502,18 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
         windowOnTop(windowId());
       }
       return jumpOk;
+    } else if (call.method == kAfEventReunirEcrans) {
+      // AF-Remote : « Réunir » ferme les fenêtres d'écran séparé du poste, la fenêtre principale reste
+      final id = jsonDecode(call.arguments)['id'];
+      for (final tab in List<TabInfo>.from(tabController.state.value.tabs)) {
+        if (tab.key != id) continue;
+        final page = tab.page;
+        if (page is RemotePage && page.display != null) {
+          tabController.closeBy(id);
+        } else {
+          afEcransSepares(id).value = false;
+        }
+      }
     } else if (call.method == kWindowEventGetRemoteList) {
       return tabController.state.value.tabs
           .map((e) => e.key)

@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/af/af_ecrans.dart';
 import 'package:flutter_hbb/af/af_poste_gere.dart';
 import 'dart:async';
 import 'dart:io';
@@ -862,6 +863,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         final screenRect = parseParamScreenRect(args);
         await rustDeskWinManager.openMonitorSession(
             windowId, peerId, display, displayCount, screenRect, windowType);
+      } else if (call.method == kAfEventReunirEcrans) {
+        await rustDeskWinManager.afRelayerAuxFenetres(
+            call.method, call.arguments);
       } else if (call.method == kWindowEventRemoteWindowCoords) {
         final windowId = int.tryParse(call.arguments);
         if (windowId != null) {

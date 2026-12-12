@@ -1,3 +1,4 @@
+import '../../af/af_ecrans.dart';
 import '../../af/af_session.dart';
 import '../../af/af_style.dart';
 import 'dart:convert';
@@ -453,6 +454,8 @@ class RemoteToolbar extends StatefulWidget {
   final Function(int, Function(bool)) onEnterOrLeaveImageSetter;
   final Function(int) onEnterOrLeaveImageCleaner;
   final Function(VoidCallback) setRemoteState;
+  /// AF-Remote : fenêtre d'un écran séparé (ni chrono ni « Terminer », la fenêtre principale les garde).
+  final bool fenetreSecondaire;
 
   RemoteToolbar({
     Key? key,
@@ -462,6 +465,7 @@ class RemoteToolbar extends StatefulWidget {
     required this.onEnterOrLeaveImageSetter,
     required this.onEnterOrLeaveImageCleaner,
     required this.setRemoteState,
+    this.fenetreSecondaire = false,
   }) : super(key: key);
 
   @override
@@ -812,42 +816,21 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
   Widget _buildToolbar(
       BuildContext context, _ToolbarEdge edge, bool isHorizontal) {
     final List<Widget> toolbarItems = [];
-    // AF-Remote : avatar, chronomètre et pause en tête de la barre
-    toolbarItems.add(AfBlocChrono(id: widget.id, ffi: widget.ffi));
-    toolbarItems.add(_PinMenu(state: widget.state));
-    toolbarItems.add(Obx(() {
-      final privacyModeState = PrivacyModeState.find(widget.id);
-      if ((privacyModeState.isEmpty ||
-              allowDisplaySwitchInPrivacyMode(pi, privacyModeState.value)) &&
-          pi.displaysCount.value > 1 &&
-          mainGetLocalBoolOptionSync(kOptionAllowMonitorSwitchMainToolbar)) {
-        return _MainMonitorSwitchButton(id: widget.id, ffi: widget.ffi);
-      } else {
-        return const Offstage();
-      }
-    }));
-    if (!isWebDesktop) {
-      toolbarItems.add(_MobileActionMenu(ffi: widget.ffi));
+    final secondaire = widget.fenetreSecondaire;
+    // AF-Remote : chrono, un bouton par écran du poste, Séparer / Réunir, Options, Terminer
+    if (!secondaire) {
+      toolbarItems.add(AfBlocChrono(id: widget.id, ffi: widget.ffi));
     }
-
-    toolbarItems.add(Obx(() {
-      final privacyModeState = PrivacyModeState.find(widget.id);
-      if ((privacyModeState.isEmpty ||
-              allowDisplaySwitchInPrivacyMode(pi, privacyModeState.value)) &&
-          pi.displaysCount.value > 1) {
-        return _MonitorMenu(
-            id: widget.id,
-            ffi: widget.ffi,
-            edge: edge,
-            setRemoteState: widget.setRemoteState);
-      } else {
-        return Offstage();
-      }
-    }));
-
-    toolbarItems
+    toolbarItems.add(_AfEcrans(
+        id: widget.id, ffi: widget.ffi, fenetreSecondaire: secondaire));
+    // Tout le reste est rangé dans « Options », avec un libellé
+    final options = <Widget>[];
+    if (!isWebDesktop) {
+      options.add(_MobileActionMenu(ffi: widget.ffi));
+    }
+    options
         .add(_ControlMenu(id: widget.id, ffi: widget.ffi, state: widget.state));
-    toolbarItems.add(_DisplayMenu(
+    options.add(_DisplayMenu(
       id: widget.id,
       ffi: widget.ffi,
       state: widget.state,
@@ -855,14 +838,18 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     ));
     // Do not show keyboard for camera connection type.
     if (widget.ffi.connType == ConnType.defaultConn) {
-      toolbarItems.add(_KeyboardMenu(id: widget.id, ffi: widget.ffi));
+      options.add(_KeyboardMenu(id: widget.id, ffi: widget.ffi));
     }
-    toolbarItems.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
+    options.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
     if (!isWeb) {
-      toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
+      options.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
     }
-    if (!isWeb) toolbarItems.add(_RecordMenu());
-    toolbarItems.add(AfBoutonTerminer(id: widget.id, ffi: widget.ffi));
+    if (!isWeb) options.add(_RecordMenu());
+    options.add(_PinMenu(state: widget.state));
+    toolbarItems.add(_AfMenuOptions(ffi: widget.ffi, menus: options));
+    if (!secondaire) {
+      toolbarItems.add(AfBoutonTerminer(id: widget.id, ffi: widget.ffi));
+    }
     // Barre en pastille AF-Remote (graphite, bord fin)
     final toolbarBorderRadius = BorderRadius.all(Radius.circular(isHorizontal ? 999 : 24));
     // innerAxis: how the toolbar icons themselves flow.
@@ -3072,6 +3059,13 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
+    if (_AfDansOptions.de(context)) {
+      return MenuItemButton(
+        leadingIcon: _AfDansOptions.icone(icon),
+        onPressed: widget.onPressed,
+        child: Text(translate(widget.tooltip)),
+      );
+    }
     var button = SizedBox(
       width: widget.width ?? _ToolbarTheme.buttonSize,
       height: _ToolbarTheme.buttonSize,
@@ -3157,6 +3151,17 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
+    if (_AfDansOptions.de(context)) {
+      return SubmenuButton(
+        menuStyle: widget.menuStyle ?? _ToolbarTheme.defaultMenuStyle(context),
+        leadingIcon: _AfDansOptions.icone(icon),
+        menuChildren: widget
+            .menuChildrenGetter(this)
+            .map((e) => _buildPointerTrackWidget(e, widget.ffi))
+            .toList(),
+        child: Text(translate(widget.tooltip)),
+      );
+    }
     final button = SizedBox(
         width: widget.width ?? _ToolbarTheme.buttonSize,
         height: _ToolbarTheme.buttonSize,
@@ -3825,5 +3830,191 @@ class _MinimizedMonitorSwitchButton extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// AF-Remote : barre simplifiée (boutons d'écran, Séparer / Réunir, menu Options)
+
+/// Marque les menus rangés dans « Options » : ils s'affichent en ligne, icône et libellé, au lieu d'une icône seule.
+class _AfDansOptions extends InheritedWidget {
+  const _AfDansOptions({required super.child});
+
+  static bool de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_AfDansOptions>() != null;
+
+  static Widget icone(Widget icone) =>
+      SizedBox(width: 20, height: 20, child: FittedBox(child: icone));
+
+  @override
+  bool updateShouldNotify(_AfDansOptions oldWidget) => false;
+}
+
+/// Bouton « Options » : toutes les autres commandes de la séance, avec leur libellé.
+class _AfMenuOptions extends StatelessWidget {
+  final FFI ffi;
+  final List<Widget> menus;
+  const _AfMenuOptions({required this.ffi, required this.menus});
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuBar(children: [
+      SubmenuButton(
+        menuStyle: _ToolbarTheme.defaultMenuStyle(context),
+        style: _ToolbarTheme.defaultMenuButtonStyle,
+        menuChildren: menus
+            .map((m) => _buildPointerTrackWidget(_AfDansOptions(child: m), ffi))
+            .toList(),
+        child: const _AfPastille(
+            icone: Icons.tune_rounded, texte: 'Options', surMenu: true),
+      ).marginSymmetric(horizontal: 2, vertical: _ToolbarTheme.buttonVMargin),
+    ]);
+  }
+}
+
+/// Un bouton par écran du poste (un clic bascule, l'écran affiché en vert), puis « Séparer » / « Réunir ».
+/// Rien quand le poste n'a qu'un écran.
+class _AfEcrans extends StatelessWidget {
+  final String id;
+  final FFI ffi;
+  final bool fenetreSecondaire;
+  const _AfEcrans(
+      {required this.id, required this.ffi, required this.fenetreSecondaire});
+
+  @override
+  Widget build(BuildContext context) {
+    afEcransInit(id, ffi.sessionId, fenetreSeparee: fenetreSecondaire);
+    return Obx(() {
+      final pi = ffi.ffiModel.pi;
+      final confidentialite = PrivacyModeState.find(id);
+      final changementPossible = confidentialite.isEmpty ||
+          allowDisplaySwitchInPrivacyMode(pi, confidentialite.value);
+      if (pi.displaysCount.value < 2 || !changementPossible) {
+        return const Offstage();
+      }
+      final courant = CurrentDisplayState.find(id).value;
+      final separe = afEcransSepares(id).value;
+      final boutons = <Widget>[];
+      for (var i = 0; i < pi.displays.length; i++) {
+        boutons.add(_AfPastille(
+          icone: Icons.desktop_windows_outlined,
+          texte: 'Écran ${i + 1}',
+          actif: i == courant,
+          aide: separe
+              ? 'Aller à la fenêtre de l\'écran ${i + 1}'
+              : 'Afficher l\'écran ${i + 1} du poste',
+          onTap: () => _choisir(i),
+        ));
+      }
+      if (!isWeb && pi.isSupportMultiDisplay) {
+        boutons.add(_AfPastille(
+          icone: separe ? Icons.fullscreen_exit_rounded : Icons.view_column_outlined,
+          texte: separe ? 'Réunir' : 'Séparer',
+          aide: separe
+              ? 'Revenir à une seule fenêtre'
+              : 'Ouvrir chaque écran du poste dans sa propre fenêtre',
+          onTap: separe
+              ? () => afReunirEcrans(id, ffi.sessionId)
+              : () => _separer(),
+        ));
+      }
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+            width: 1,
+            height: 22,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            color: AfCouleurs.bord),
+        ...boutons,
+        Container(
+            width: 1,
+            height: 22,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            color: AfCouleurs.bord),
+      ]);
+    });
+  }
+
+  void _choisir(int i) {
+    final pi = ffi.ffiModel.pi;
+    if (CurrentDisplayState.find(id).value == i) return;
+    if (afEcransSepares(id).value && pi.isSupportMultiDisplay) {
+      openMonitorInNewTabOrWindow(i, ffi.id, pi);
+    } else {
+      openMonitorInTheSameTab(i, ffi, pi);
+    }
+  }
+
+  Future<void> _separer() async {
+    final pi = ffi.ffiModel.pi;
+    await bind.sessionSetDisplaysAsIndividualWindows(
+        sessionId: ffi.sessionId, value: 'Y');
+    afEcransSepares(id).value = true;
+    var courant = CurrentDisplayState.find(id).value;
+    if (courant < 0 || courant >= pi.displays.length) {
+      openMonitorInTheSameTab(0, ffi, pi);
+      courant = 0;
+    }
+    for (var i = 0; i < pi.displays.length; i++) {
+      if (i != courant) openMonitorInNewTabOrWindow(i, ffi.id, pi);
+    }
+  }
+}
+
+/// Bouton en pastille de la barre AF-Remote (icône et libellé).
+class _AfPastille extends StatefulWidget {
+  final IconData icone;
+  final String texte;
+  final bool actif;
+  final String? aide;
+  final VoidCallback? onTap;
+  /// Dans un SubmenuButton : c'est le menu qui gère le clic.
+  final bool surMenu;
+  const _AfPastille(
+      {required this.icone,
+      required this.texte,
+      this.actif = false,
+      this.aide,
+      this.onTap,
+      this.surMenu = false});
+
+  @override
+  State<_AfPastille> createState() => _AfPastilleState();
+}
+
+class _AfPastilleState extends State<_AfPastille> {
+  bool _survol = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final actif = widget.actif;
+    final couleurTexte = actif ? AfCouleurs.surSignal : AfCouleurs.texte;
+    final fond = actif
+        ? AfCouleurs.signal
+        : (_survol ? AfCouleurs.bordFort : AfCouleurs.filet);
+    Widget contenu = AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+          color: fond, borderRadius: BorderRadius.circular(999)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(widget.icone, size: 16, color: couleurTexte),
+        const SizedBox(width: 6),
+        Text(widget.texte,
+            style: afTexte(13, poids: FontWeight.w600, couleur: couleurTexte)),
+      ]),
+    );
+    if (!widget.surMenu) {
+      contenu = MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _survol = true),
+        onExit: (_) => setState(() => _survol = false),
+        child: GestureDetector(onTap: widget.onTap, child: contenu),
+      ).marginSymmetric(horizontal: 2, vertical: 4);
+    }
+    if (widget.aide != null) {
+      contenu = Tooltip(message: widget.aide!, child: contenu);
+    }
+    return contenu;
   }
 }
