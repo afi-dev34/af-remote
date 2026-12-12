@@ -5,7 +5,7 @@
 #   2. la signe avec le certificat de signature de code (carte à puce : le code PIN est demandé à l'écran) ;
 #   3. fabrique l'archive de mise à jour (.zip, pour Sparkle) et l'installeur à donner aux clients
 #      (AF-Remote-<version>-install.exe : un nom en « install.exe » ouvre directement l'écran d'installation) ;
-#   4. range le tout sur le Bureau dans « AF-Remote <version> (<build>) - License Vault », avec la marche à suivre,
+#   4. range le tout sur le Bureau dans « AF-Remote <version> - License Vault », avec la marche à suivre,
 #      et en dépose une copie sur le serveur local (W:\AF-Remote) pour la récupérer depuis le Mac.
 #
 # Sans administrateur : la session normale voit le lecteur W: et la carte de signature.
@@ -44,12 +44,12 @@ $ok = $false
 try {
   # Version déclarée dans af/version.env (passer à la suivante sur le Mac : ./af/version.sh suivante windows)
   $reglages = @{}
-  Get-Content "$depot\af\version.env" | Where-Object { $_ -match '^(VERSION_WINDOWS|BUILD_WINDOWS)=(.+)$' } |
-    ForEach-Object { $reglages[$Matches[1]] = $Matches[2].Trim() }
-  $version = $reglages['VERSION_WINDOWS']; $build = $reglages['BUILD_WINDOWS']
-  if ($version -notmatch '^\d+\.\d+\.\d+$' -or $build -notmatch '^\d+$') { throw "af/version.env illisible ($version / $build)." }
+  Get-Content "$depot\af\version.env" | Where-Object { $_ -match '^VERSION_WINDOWS=(.+)$' } |
+    ForEach-Object { $reglages['VERSION_WINDOWS'] = $Matches[1].Trim() }
+  $version = $reglages['VERSION_WINDOWS']
+  if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "af/version.env illisible ($version)." }
   $commit = (git -C $depot rev-parse --short HEAD).Trim()
-  Write-Host "AF-Remote Windows $version ($build), code $commit"
+  Write-Host "AF-Remote Windows $version, code $commit"
 
   # Déjà publiée ? (appcast public de License Vault) : on peut alors seulement lui ajouter l'installeur
   # Le numéro de build de License Vault suit sa propre suite : on propose le suivant de celui publié.
@@ -110,7 +110,7 @@ try {
     Attention "Étape sautée : pas de signature."
   }
 
-  $nomDossier = "AF-Remote $version ($build) - License Vault"
+  $nomDossier = "AF-Remote $version - License Vault"
   $bureau = [Environment]::GetFolderPath("Desktop")
   $sortie = Join-Path $bureau $nomDossier
   if (Test-Path -LiteralPath $sortie) { Remove-Item -LiteralPath $sortie -Recurse -Force }
@@ -162,7 +162,7 @@ License Vault > AF Remote > « Nouvelle Release » :
 "@
   }
   $lisezMoi = @"
-AF-Remote Windows $version ($build) — préparé le $(Get-Date -Format 'dd/MM/yyyy HH:mm')
+AF-Remote Windows $version — préparé le $(Get-Date -Format 'dd/MM/yyyy HH:mm')
 Code : branche dev, commit $commit
 Signé : $signe
 

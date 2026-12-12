@@ -27,11 +27,11 @@ windows = { version = "0.61", features = [
 native-windows-gui = {version = "1.0", default-features = false, features = ["animation-timer", "image-decoder"]}
 
 [package.metadata.winres]
-LegalCopyright = "AF Informatique, d'après RustDesk (AGPL-3.0)"
+LegalCopyright = "AF Informatique, base RustDesk (AGPL-3.0)"
 CompanyName = "AF Informatique"
 ProductName = "AF-Remote"
 OriginalFilename = "AF-Remote-install.exe"
-FileDescription = "Installation d'AF-Remote"
+FileDescription = "Installeur AF-Remote"
 #ProductVersion = ""
 
 [target.'cfg(target_os="windows")'.build-dependencies]
